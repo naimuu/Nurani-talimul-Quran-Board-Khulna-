@@ -99,13 +99,14 @@ export async function generateInvoiceHTML(
     0
   );
   const calculatedWeight = displayItems.reduce((w: number, i: any) => {
-    const itemWeight = Number(i.product?.weight || i.weight || 0.25);
+    const rawW = Number(i.product?.weight || i.weight);
+    const itemWeight = !isNaN(rawW) && rawW > 0 ? rawW : 0.25;
     return w + itemWeight * (Number(i.quantity) || 1);
   }, 0);
   const effectiveTotalWeight = Number(order.totalWeight) > 0 
     ? Number(order.totalWeight) 
-    : Math.round(calculatedWeight * 10) / 10;
-  const formattedWeight = `${effectiveTotalWeight > 0 ? effectiveTotalWeight : 1.0} কেজি`;
+    : calculatedWeight;
+  const formattedWeight = `${(Math.round(effectiveTotalWeight * 100) / 100).toFixed(2)} কেজি`;
 
   const deliveryCharge = Number(order.deliveryCharge) || 0;
   const courierName = order.courierName || "পাঠাও কুরিয়ার";

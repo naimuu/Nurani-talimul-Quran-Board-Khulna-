@@ -1,9 +1,11 @@
 import NoticeBoardClient from "./NoticeBoardClient";
-import { PrismaClient } from "@prisma/client";
+import { prisma } from "@/lib/prisma";
 
-const prisma = new PrismaClient();
+export default async function NoticeBoard({ notices: passedNotices }: { notices?: any[] }) {
+  if (passedNotices && passedNotices.length > 0) {
+    return <NoticeBoardClient notices={passedNotices} />;
+  }
 
-export default async function NoticeBoard() {
   let notices: any[] = [];
   try {
     notices = await (prisma as any).notice.findMany({

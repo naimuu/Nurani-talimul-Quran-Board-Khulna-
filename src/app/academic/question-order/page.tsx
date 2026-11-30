@@ -1146,11 +1146,11 @@ export default function QuestionOrderPage() {
                 <div className="flex items-center gap-2 flex-wrap">
                   <span className="text-xs font-bold text-emerald-950">রেফারেল লিংক সক্রিয়</span>
                   <span className="text-[10px] bg-emerald-700 text-white font-bold px-2 py-0.5 rounded-full">
-                    {referralCommissionPercent}% কমিশন প্রযোজ্য
+                    ভেরিফাইড
                   </span>
                 </div>
                 <p className="text-xs text-emerald-800 mt-0.5">
-                  আপনি কেন্দ্র জিম্মাদার <strong>{referralAgentInfo.name}</strong> ({referralAgentInfo.phone})-এর মাধ্যমে যুক্ত আছেন।
+                  আপনি কেন্দ্র জিম্মাদার <strong>{referralAgentInfo.name}</strong>-এর রেফারেলের মাধ্যমে যুক্ত আছেন।
                 </p>
               </div>
             </div>
@@ -2029,7 +2029,7 @@ export default function QuestionOrderPage() {
                       <span className="text-[10px] text-slate-500 font-semibold bg-slate-100 px-2 py-0.5 rounded">রেফারেন্স</span>
                     </div>
                     <p className="text-[11px] text-slate-500 leading-tight">
-                      কোনো কেন্দ্র জিম্মাদারের মাধ্যমে অনুপ্রাণিত (তাশকিল) হয়ে থাকলে তাঁর আইডি বা মোবাইল নম্বর লিখুন। এতে তিনি কমিশন সুবিধা পাবেন।
+                      কোনো কেন্দ্র জিম্মাদার বা রেফারেলের মাধ্যমে এসে থাকলে তাঁর আইডি বা মোবাইল নম্বর লিখুন।
                     </p>
                     <div className="relative">
                       <input
@@ -2050,7 +2050,7 @@ export default function QuestionOrderPage() {
                         <div className="flex items-center gap-1.5 flex-wrap">
                           <CheckCircle className="w-4 h-4 text-emerald-700 shrink-0" />
                           <span>
-                            {referralAgentInfo.category === "agent" ? "রেফারেল এজেন্ট" : "তাশকিলকারী কেন্দ্র জিম্মাদার"}: {referralAgentInfo.name} ({referralAgentInfo.phone})
+                            {referralAgentInfo.category === "agent" ? "রেফারেল এজেন্ট" : "তাশকিলকারী কেন্দ্র জিম্মাদার"}: {referralAgentInfo.name}
                           </span>
                           {referralAgentInfo.code && (
                             <span className="bg-emerald-200/80 text-emerald-950 font-mono text-[10px] px-1.5 py-0.2 rounded font-black">
@@ -2059,25 +2059,14 @@ export default function QuestionOrderPage() {
                           )}
                         </div>
                         <span className="bg-emerald-700 text-white text-[10.5px] px-2 py-0.5 rounded-md font-bold">
-                          {referralCommissionPercent}% কমিশন যুক্ত
+                          রেফারেল কোড যুক্ত হয়েছে
                         </span>
                       </div>
                     ) : referralZimadarCode.trim().length >= 4 ? (
                       <p className="text-[10.5px] text-slate-400">
-                        * নম্বর বা কোড মিলিয়ে জিম্মাদারের নাম স্বয়ংক্রিয়ভাবে প্রদর্শিত হবে।
+                        * নম্বর বা কোড মিলিয়ে রেফারেল স্বয়ংক্রিয়ভাবে শনাক্ত হবে।
                       </p>
                     ) : null}
-
-                    <div className="pt-1 text-right">
-                      <Link
-                        href="/referral"
-                        target="_blank"
-                        className="text-[11px] text-emerald-700 hover:text-emerald-900 font-bold hover:underline inline-flex items-center gap-1"
-                      >
-                        <span>কেন্দ্র জিম্মাদারদের জন্য: রেফারেল ড্যাশবোর্ড ও লিংক</span>
-                        <ArrowRight className="w-3 h-3" />
-                      </Link>
-                    </div>
                   </div>
 
                   {/* Delivery Options Selector */}
@@ -2188,7 +2177,7 @@ export default function QuestionOrderPage() {
                     {commissionDiscount > 0 && (
                       <div className="flex items-center justify-between text-xs sm:text-sm text-emerald-700 font-bold bg-emerald-50 px-2.5 py-1.5 rounded-lg border border-emerald-200">
                         <span>
-                          {referralAgentInfo ? `জিম্মাদার কমিশন (${referralCommissionPercent}%):` : `কেন্দ্র জিম্মাদার কমিশন (${zimadarConfig.percent}%):`}
+                          {referralAgentInfo ? "বিশেষ ছাড় / ডিসকাউন্ট:" : "কেন্দ্র জিম্মাদার ছাড়:"}
                         </span>
                         <span>-৳{commissionDiscount.toFixed(2)}</span>
                       </div>

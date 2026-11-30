@@ -88,7 +88,7 @@ export default async function Home() {
 
             {/* Right Column: Plain List Notice Board */}
             <div className="w-auto shrink-0 sticky top-[76px] self-start">
-              <NoticeBoard />
+              <NoticeBoard notices={notices} />
             </div>
           </div>
 

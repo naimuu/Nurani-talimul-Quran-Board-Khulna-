@@ -333,7 +333,7 @@ export default function Navbar({ user, initialSettings }: { user?: UserPayload, 
     {
       title: "পরিচিতি",
       subtitle: "বোর্ড ও দায়িত্বশীলদের তথ্য",
-      href: "#",
+      href: "/about",
       icon: Info,
       subItems: [
         { title: "বোর্ডের পরিচিতি", href: "/about/board_introduction", icon: Building2 },

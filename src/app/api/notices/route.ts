@@ -1,16 +1,29 @@
 import { NextResponse } from "next/server";
-import { PrismaClient } from "@prisma/client";
+import { prisma } from "@/lib/prisma";
 import { cookies } from "next/headers";
 import * as jose from "jose";
 
-const prisma = new PrismaClient();
+export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
   try {
     const notices = await (prisma as any).notice.findMany({
       orderBy: { createdAt: "desc" },
+      take: 50,
+      select: {
+        id: true,
+        title: true,
+        content: true,
+        createdAt: true,
+        type: true,
+        fileUrl: true,
+      },
     });
-    return NextResponse.json(notices);
+    return NextResponse.json(notices, {
+      headers: {
+        "Cache-Control": "public, s-maxage=30, stale-while-revalidate=120",
+      },
+    });
   } catch (error) {
     console.error("Failed to fetch notices:", error);
     return NextResponse.json({ error: "Failed to fetch notices" }, { status: 500 });

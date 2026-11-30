@@ -1,8 +1,17 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getCommissionSettings, parseReferralInfo } from "@/lib/commissions";
+import { cookies } from "next/headers";
+import * as jose from "jose";
+import connectDB from "@/lib/mongodb";
+import User from "@/lib/models/User";
+import Madrasa from "@/lib/models/Madrasa";
 
 export const dynamic = "force-dynamic";
+
+const JWT_SECRET = new TextEncoder().encode(
+  process.env.JWT_SECRET || "nurani_board_khulna_secret_key_2024"
+);
 
 const PAYOUTS_LEDGER_SLUG = "referral-payouts-ledger-v1";
 
@@ -77,6 +86,49 @@ async function savePayoutsLedger(ledger: PayoutRecord[]): Promise<void> {
 
 export async function GET(request: Request) {
   try {
+    // 0. Authenticate User
+    const token = cookies().get("auth_token")?.value;
+    if (!token) {
+      return NextResponse.json(
+        { error: "অনুগ্রহ করে আপনার অ্যাকাউন্টে লগইন করুন।", requireLogin: true },
+        { status: 401 }
+      );
+    }
+
+    let payload: any;
+    try {
+      const verified = await jose.jwtVerify(token, JWT_SECRET);
+      payload = verified.payload;
+    } catch {
+      return NextResponse.json(
+        { error: "মেয়াদোত্তীর্ণ বা অবৈধ সেশন, পুনরায় লগইন করুন।", requireLogin: true },
+        { status: 401 }
+      );
+    }
+
+    const userRole = String(payload.role || "").toUpperCase();
+    const isAdmin = userRole === "ADMIN" || userRole === "SUPER_ADMIN";
+
+    let userPhones: string[] = [];
+    if (!isAdmin) {
+      try {
+        await connectDB();
+        if (payload.userId) {
+          const dbUser = await User.findById(payload.userId);
+          if (dbUser) {
+            if (dbUser.phone) userPhones.push(dbUser.phone);
+            if (dbUser.madrasaId) {
+              const madrasa = await Madrasa.findById(dbUser.madrasaId);
+              if (madrasa?.phone1) userPhones.push(madrasa.phone1);
+              if (madrasa?.phone2) userPhones.push(madrasa.phone2);
+            }
+          }
+        }
+      } catch (e) {
+        console.error("Error looking up user for referrals:", e);
+      }
+    }
+
     const { searchParams } = new URL(request.url);
     const filterPhone = searchParams.get("phone")?.trim();
     const filterCode = searchParams.get("code")?.trim();
@@ -256,7 +308,34 @@ export async function GET(request: Request) {
       return p;
     });
 
-    // If query by single phone or code
+    // If user is NOT ADMIN, strictly restrict to their own matching profile
+    if (!isAdmin) {
+      const cleanPhones = userPhones.map((p) => p.replace(/\D/g, "")).filter(Boolean);
+      const matched = allProfiles.find((p) => {
+        const profPhoneClean = p.phone.replace(/\D/g, "");
+        if (profPhoneClean && cleanPhones.some((cp) => profPhoneClean === cp || profPhoneClean.endsWith(cp) || cp.endsWith(profPhoneClean))) {
+          return true;
+        }
+        return false;
+      });
+
+      if (!matched) {
+        return NextResponse.json({
+          found: false,
+          isAdmin: false,
+          message: "আপনার অ্যাকাউন্টের মোবাইল নম্বরের সাথে কোনো জিম্মাদার বা রেফারেল অ্যাকাউন্ট মেলেনি।",
+          profile: null,
+        });
+      }
+
+      return NextResponse.json({
+        found: true,
+        isAdmin: false,
+        profile: matched,
+      });
+    }
+
+    // ADMIN: If query by single phone or code
     if (filterPhone || filterCode) {
       const cleanTargetPhone = (filterPhone || "").replace(/\D/g, "");
       const cleanTargetCode = (filterCode || "").toLowerCase();
@@ -274,17 +353,19 @@ export async function GET(request: Request) {
       if (!matched) {
         return NextResponse.json({
           found: false,
+          isAdmin: true,
           message: "এই নম্বরে কোনো রেফারেল অ্যাকাউন্ট পাওয়া যায়নি।",
         });
       }
 
       return NextResponse.json({
         found: true,
+        isAdmin: true,
         profile: matched,
       });
     }
 
-    // Global summary across all agents
+    // ADMIN: Global summary across all agents
     const globalSummary = {
       totalAgents: allProfiles.length,
       activeAgentsWithOrders: allProfiles.filter((p) => p.totalOrders > 0).length,
@@ -297,6 +378,7 @@ export async function GET(request: Request) {
 
     return NextResponse.json({
       summary: globalSummary,
+      isAdmin: true,
       agents: allProfiles,
       recentPayouts: payouts.slice(0, 20),
     });
@@ -308,6 +390,23 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   try {
+    // Authenticate Admin only for payouts management
+    const token = cookies().get("auth_token")?.value;
+    if (!token) {
+      return NextResponse.json({ error: "অননুমোদিত অ্যাক্সেস। অনুগ্রহ করে লগইন করুন।" }, { status: 401 });
+    }
+    let payload: any;
+    try {
+      const verified = await jose.jwtVerify(token, JWT_SECRET);
+      payload = verified.payload;
+    } catch {
+      return NextResponse.json({ error: "অবৈধ সেশন।" }, { status: 401 });
+    }
+    const userRole = String(payload.role || "").toUpperCase();
+    if (userRole !== "ADMIN" && userRole !== "SUPER_ADMIN") {
+      return NextResponse.json({ error: "শুধুমাত্র অ্যাডমিন পে-আউট ব্যবস্থাপনা করতে পারবেন।" }, { status: 403 });
+    }
+
     const body = await request.json();
     const { action = "payout", jimmadarPhone, jimmadarName, amount, paymentMethod = "bKash", trxId, notes, recordedBy } = body;
 

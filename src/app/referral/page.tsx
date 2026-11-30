@@ -20,6 +20,7 @@ import {
   Phone,
   CheckCircle,
   ExternalLink,
+  Lock,
 } from "lucide-react";
 import { toast } from "react-hot-toast";
 
@@ -66,6 +67,9 @@ interface JimmadarProfile {
 }
 
 export default function JimmadarReferralPortalPage() {
+  const [currentUser, setCurrentUser] = useState<any>(null);
+  const [checkingAuth, setCheckingAuth] = useState(true);
+  const [isAdmin, setIsAdmin] = useState(false);
   const [inputPhone, setInputPhone] = useState("");
   const [profile, setProfile] = useState<JimmadarProfile | null>(null);
   const [loading, setLoading] = useState(false);
@@ -73,37 +77,31 @@ export default function JimmadarReferralPortalPage() {
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<"orders" | "payouts">("orders");
 
-  // Load saved phone if exists
-  useEffect(() => {
-    try {
-      const saved = localStorage.getItem("nbk_jimmadar_portal_phone");
-      if (saved) {
-        setInputPhone(saved);
-        fetchAgentData(saved);
-      }
-    } catch {}
-  }, []);
-
-  const fetchAgentData = async (phoneOrCode: string) => {
-    const trimmed = phoneOrCode.trim();
-    if (!trimmed) {
-      toast.error("অনুগ্রহ করে আপনার মোবাইল নম্বর বা জিম্মাদার কোড লিখুন");
-      return;
-    }
-
+  const fetchAgentData = async (phoneOrCode?: string) => {
     setLoading(true);
     setHasSearched(true);
     try {
-      const res = await fetch(`/api/referrals?phone=${encodeURIComponent(trimmed)}&code=${encodeURIComponent(trimmed)}&t=${Date.now()}`);
+      const url = phoneOrCode
+        ? `/api/referrals?phone=${encodeURIComponent(phoneOrCode.trim())}&code=${encodeURIComponent(phoneOrCode.trim())}&t=${Date.now()}`
+        : `/api/referrals?t=${Date.now()}`;
+      const res = await fetch(url);
+      if (res.status === 401) {
+        setCurrentUser(null);
+        return;
+      }
       const data = await res.json();
       if (data.found && data.profile) {
         setProfile(data.profile);
-        try {
-          localStorage.setItem("nbk_jimmadar_portal_phone", trimmed);
-        } catch {}
+        if (phoneOrCode && isAdmin) {
+          try {
+            localStorage.setItem("nbk_admin_referral_phone", phoneOrCode.trim());
+          } catch {}
+        }
       } else {
         setProfile(null);
-        toast.error(data.message || "এই নম্বরে কোনো জিম্মাদার তথ্য পাওয়া যায়নি");
+        if (phoneOrCode) {
+          toast.error(data.message || "এই নম্বরে কোনো জিম্মাদার তথ্য পাওয়া যায়নি");
+        }
       }
     } catch {
       toast.error("সার্ভার থেকে তথ্য লোড করতে সমস্যা হয়েছে");
@@ -113,8 +111,47 @@ export default function JimmadarReferralPortalPage() {
     }
   };
 
+  // Check authentication on mount
+  useEffect(() => {
+    const checkAuth = async () => {
+      setCheckingAuth(true);
+      try {
+        const res = await fetch("/api/auth/me");
+        if (!res.ok) {
+          setCurrentUser(null);
+          setCheckingAuth(false);
+          return;
+        }
+        const user = await res.json();
+        setCurrentUser(user);
+        const adminRole = user?.role === "ADMIN" || user?.role === "SUPER_ADMIN";
+        setIsAdmin(adminRole);
+
+        if (!adminRole) {
+          // Normal Agent/User: fetch their own profile automatically
+          await fetchAgentData();
+        } else {
+          // Admin: restore last searched phone if available
+          const saved = localStorage.getItem("nbk_admin_referral_phone");
+          if (saved) {
+            setInputPhone(saved);
+            await fetchAgentData(saved);
+          }
+        }
+      } catch (err) {
+        console.error("Auth check failed:", err);
+        setCurrentUser(null);
+      } finally {
+        setCheckingAuth(false);
+      }
+    };
+
+    checkAuth();
+  }, []);
+
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!isAdmin) return;
     fetchAgentData(inputPhone);
   };
 
@@ -129,6 +166,50 @@ export default function JimmadarReferralPortalPage() {
   const refCodeOrPhone = profile ? profile.code || profile.phone : "";
   const questionOrderLink = `${originUrl}/academic/question-order?ref=${encodeURIComponent(refCodeOrPhone)}`;
   const storeOrderLink = `${originUrl}/store?ref=${encodeURIComponent(refCodeOrPhone)}`;
+
+  if (checkingAuth) {
+    return (
+      <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
+        <div className="flex flex-col items-center gap-3 text-slate-500">
+          <RefreshCw className="w-8 h-8 animate-spin text-[#095738]" />
+          <p className="text-xs font-bold">রেফারেল পোর্টাল যাচাই করা হচ্ছে...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!currentUser) {
+    return (
+      <div className="min-h-screen bg-slate-50/80 font-sans py-12 px-4 flex items-center justify-center">
+        <div className="bg-white rounded-3xl p-8 sm:p-12 text-center max-w-lg w-full shadow-xl border border-slate-200/90 space-y-5 animate-in fade-in">
+          <div className="w-16 h-16 rounded-3xl bg-amber-50 text-amber-600 flex items-center justify-center mx-auto border border-amber-200 shadow-xs">
+            <Lock className="w-8 h-8" />
+          </div>
+          <div>
+            <h2 className="text-xl sm:text-2xl font-black text-slate-900">লগইন আবশ্যক</h2>
+            <p className="text-xs sm:text-sm text-slate-600 mt-2 leading-relaxed">
+              কেন্দ্র জিম্মাদার ও রেফারেল কমিশনের তথ্যের গোপনীয়তা ও নিরাপত্তার জন্য লগইন করা বাধ্যতামূলক। শুধুমাত্র সংশ্লিষ্ট জিম্মাদার ও অ্যাডমিন নিজ অ্যাকাউন্টে লগইন করে তাঁদের কমিশন হিসাব দেখতে পারবেন।
+            </p>
+          </div>
+          <div className="pt-2 flex flex-col gap-2.5">
+            <Link
+              href="/login?redirect=/referral"
+              className="w-full py-3.5 bg-[#095738] hover:bg-[#07472e] text-white font-bold rounded-2xl text-xs sm:text-sm transition-all shadow-md flex items-center justify-center gap-2"
+            >
+              <Lock className="w-4 h-4" />
+              <span>আপনার অ্যাকাউন্টে লগইন করুন</span>
+            </Link>
+            <Link
+              href="/"
+              className="text-xs text-slate-500 hover:text-slate-800 font-semibold py-1 transition-colors"
+            >
+              মূল ওয়েবসাইটে ফিরে যান
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-slate-50/70 font-sans py-6 sm:py-10 pb-20">
@@ -161,27 +242,35 @@ export default function JimmadarReferralPortalPage() {
               আপনার নিজস্ব রেফারেল লিংক শেয়ার করে যেকোনো মাদরাসাকে প্রশ্নপত্র ও বইয়ের অর্ডার করতে উৎসাহিত করুন। প্রতি অর্ডারে নির্ধারিত কমিশন স্বয়ংক্রিয়ভাবে আপনার ব্যালেন্সে জমা হবে।
             </p>
 
-            {/* Search Input Box */}
-            <form onSubmit={handleSearchSubmit} className="mt-6 flex flex-col sm:flex-row items-stretch gap-2 max-w-lg">
-              <div className="relative flex-1">
-                <Phone className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
-                <input
-                  type="text"
-                  value={inputPhone}
-                  onChange={(e) => setInputPhone(e.target.value)}
-                  placeholder="আপনার ১১ ডিজিটের মোবাইল নম্বর দিন..."
-                  className="w-full pl-10 pr-4 py-3 bg-white text-slate-900 rounded-2xl text-xs sm:text-sm font-bold placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-300 shadow-lg"
-                />
+            {isAdmin ? (
+              /* Admin-only Search Input Box */
+              <form onSubmit={handleSearchSubmit} className="mt-6 flex flex-col sm:flex-row items-stretch gap-2 max-w-lg">
+                <div className="relative flex-1">
+                  <Phone className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+                  <input
+                    type="text"
+                    value={inputPhone}
+                    onChange={(e) => setInputPhone(e.target.value)}
+                    placeholder="জিম্মাদারের নম্বর বা কোড (অ্যাডমিন মোড)..."
+                    className="w-full pl-10 pr-4 py-3 bg-white text-slate-900 rounded-2xl text-xs sm:text-sm font-bold placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-300 shadow-lg"
+                  />
+                </div>
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="px-6 py-3 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black rounded-2xl text-xs sm:text-sm transition-all shadow-lg flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                >
+                  {loading ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Search className="w-4 h-4" />}
+                  <span>অনুসন্ধান</span>
+                </button>
+              </form>
+            ) : (
+              /* Non-Admin: Private Profile Badge */
+              <div className="mt-4 pt-3 border-t border-white/10 flex items-center gap-2 text-xs text-emerald-100 font-bold">
+                <CheckCircle className="w-4 h-4 text-emerald-300 shrink-0" />
+                <span>লগইনকৃত অ্যাকাউন্ট: {currentUser.name || currentUser.email || "জিম্মাদার"}</span>
               </div>
-              <button
-                type="submit"
-                disabled={loading}
-                className="px-6 py-3 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black rounded-2xl text-xs sm:text-sm transition-all shadow-lg flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
-              >
-                {loading ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Search className="w-4 h-4" />}
-                <span>হিসাব দেখুন</span>
-              </button>
-            </form>
+            )}
           </div>
         </div>
 
@@ -508,11 +597,15 @@ export default function JimmadarReferralPortalPage() {
             </div>
           </div>
         ) : hasSearched && !loading ? (
-          <div className="bg-white rounded-2xl border border-slate-200 p-8 text-center text-slate-500">
-            <AlertCircle className="w-10 h-10 text-amber-500 mx-auto mb-2" />
-            <h3 className="font-bold text-slate-800 text-base">জিম্মাদার তথ্য মেলেনি</h3>
-            <p className="text-xs text-slate-400 mt-1 max-w-sm mx-auto">
-              অনুগ্রহ করে বোর্ডে নিবন্ধিত সঠিক মোবাইল নম্বর বা জিম্মাদার কোড দিন। সহায়তার জন্য বোর্ডের সাথে যোগাযোগ করুন।
+          <div className="bg-white rounded-3xl border border-amber-200/80 p-8 sm:p-10 text-center max-w-md mx-auto shadow-xs space-y-3">
+            <div className="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center mx-auto border border-amber-200">
+              <AlertCircle className="w-6 h-6" />
+            </div>
+            <h3 className="font-bold text-slate-800 text-base">কোনো জিম্মাদার তথ্য মেলেনি</h3>
+            <p className="text-xs text-slate-500 leading-relaxed">
+              {isAdmin
+                ? "অনুগ্রহ করে বোর্ডে নিবন্ধিত সঠিক মোবাইল নম্বর বা জিম্মাদার কোড প্রদান করে পুনরায় অনুসন্ধান করুন।"
+                : `আপনার বর্তমান অ্যাকাউন্টের সাথে কোনো সক্রিয় কেন্দ্র জিম্মাদার বা রেফারেল অ্যাকাউন্ট সংযুক্ত নেই। জিম্মাদার সুবিধা সক্রিয় করার জন্য বোর্ডের হিসাব বিভাগে যোগাযোগ করুন।`}
             </p>
           </div>
         ) : null}

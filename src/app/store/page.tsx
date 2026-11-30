@@ -1457,10 +1457,11 @@ function OrderFormModal({ onClose, initialState, total, cart, onSuccess, current
 
   const totalWeightKg = useMemo(() => {
     const raw = (cart || []).reduce((w: number, i: any) => {
-      const itemWeight = Number(i.product?.weight || (i as any).weight || 0.25);
+      const rawW = Number(i.product?.weight || (i as any).weight);
+      const itemWeight = !isNaN(rawW) && rawW > 0 ? rawW : 0.25;
       return w + itemWeight * (Number(i.qty || i.quantity) || 1);
     }, 0);
-    return Math.round(raw * 10) / 10;
+    return (Math.round(raw * 100) / 100).toFixed(2);
   }, [cart]);
 
   const [ilhak, setIlhak] = useState(initialState?.ilhak || "");
@@ -1986,7 +1987,7 @@ function OrderFormModal({ onClose, initialState, total, cart, onSuccess, current
                       <div className="flex items-center gap-1.5 flex-wrap">
                         <CheckCircle className="w-4 h-4 text-emerald-700 shrink-0" />
                         <span>
-                          {referralAgentInfo.category === "agent" ? "বই এজেন্ট" : "কেন্দ্র জিম্মাদার"}: {referralAgentInfo.name} ({referralAgentInfo.phone})
+                          {referralAgentInfo.category === "agent" ? "বই এজেন্ট" : "কেন্দ্র জিম্মাদার"}: {referralAgentInfo.name}
                         </span>
                         {referralAgentInfo.code && (
                           <span className="bg-emerald-200/80 text-emerald-950 font-mono text-[10px] px-1.5 py-0.2 rounded font-black">
@@ -1995,7 +1996,7 @@ function OrderFormModal({ onClose, initialState, total, cart, onSuccess, current
                         )}
                       </div>
                       <span className="bg-emerald-700 text-white text-[10.5px] px-2 py-0.5 rounded-md font-bold">
-                        {referralCommissionPercent}% কমিশন প্রযোজ্য
+                        রেফারেল যুক্ত হয়েছে
                       </span>
                     </div>
                   ) : referralAgentCode.trim().length >= 3 ? (
@@ -2101,7 +2102,7 @@ function OrderFormModal({ onClose, initialState, total, cart, onSuccess, current
                 {commissionDiscount > 0 && (
                   <div className="flex items-center justify-between text-xs sm:text-sm text-emerald-800 font-bold bg-emerald-50/80 px-2.5 py-1.5 rounded-lg border border-emerald-200">
                     <span>
-                      {referralAgentInfo ? (referralAgentInfo?.category === "agent" ? "বই এজেন্ট" : "কেন্দ্র জিম্মাদার") : "মাদরাসা"} কমিশন ছাড় ({activeCommissionPercent}%):
+                      {referralAgentInfo ? "বিশেষ ছাড় / ডিসকাউন্ট:" : `মাদরাসা কমিশন ছাড় (${activeCommissionPercent}%):`}
                     </span>
                     <span>-৳{commissionDiscount.toFixed(2)}</span>
                   </div>
@@ -2795,10 +2796,11 @@ export default function StorePage() {
   const cartTotal = cart.reduce((s, i) => s + i.product.price * i.qty, 0);
   const cartCount = cart.reduce((s, i) => s + i.qty, 0);
   const cartWeight = cart.reduce((w, i) => {
-    const itemWeight = Number(i.product?.weight || (i as any).weight || 0.25);
+    const rawW = Number(i.product?.weight || (i as any).weight);
+    const itemWeight = !isNaN(rawW) && rawW > 0 ? rawW : 0.25;
     return w + itemWeight * (Number(i.qty) || 1);
   }, 0);
-  const totalWeightKg = Math.round(cartWeight * 10) / 10;
+  const totalWeightKg = (Math.round(cartWeight * 100) / 100).toFixed(2);
   const grandTotal = cartTotal;
 
   const defaultCommissionPercent =
@@ -3056,41 +3058,29 @@ export default function StorePage() {
               <option value="name">নামানুসারে</option>
             </select>
 
-            {/* View Mode Segmented Toggle: কার্ড ভিউ এবং টেবিল ভিউ */}
-            <div className="flex items-center p-0.5 bg-slate-100 rounded-xl border border-slate-200/80 shrink-0">
-              <button
-                type="button"
-                onClick={() => {
-                  setViewMode("card");
-                  try { localStorage.setItem("store_view_mode", "card"); } catch { }
-                }}
-                className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                  viewMode === "card"
-                    ? "bg-white text-emerald-800 shadow-2xs"
-                    : "text-slate-600 hover:text-slate-900"
-                }`}
-                title="কার্ড ভিউ"
-              >
-                <LayoutGrid className="w-4 h-4" />
-                <span>কার্ড ভিউ</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setViewMode("list");
-                  try { localStorage.setItem("store_view_mode", "list"); } catch { }
-                }}
-                className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                  viewMode === "list"
-                    ? "bg-white text-emerald-800 shadow-2xs"
-                    : "text-slate-600 hover:text-slate-900"
-                }`}
-                title="টেবিল ভিউ"
-              >
-                <List className="w-4 h-4" />
-                <span>টেবিল ভিউ</span>
-              </button>
-            </div>
+            {/* View Mode Single Button Toggle: কার্ড ভিউ ও টেবিল ভিউ এক বাটনে (প্রশ্ন অর্ডারের মতো) */}
+            <button
+              type="button"
+              onClick={() => {
+                const nextMode = viewMode === "list" ? "card" : "list";
+                setViewMode(nextMode);
+                try { localStorage.setItem("store_view_mode", nextMode); } catch { }
+              }}
+              className="p-2 sm:px-3 sm:py-2 bg-slate-50 hover:bg-slate-100 border border-slate-200 hover:border-slate-300 text-slate-700 font-bold rounded-xl text-xs sm:text-sm flex items-center gap-1.5 shrink-0 transition-all active:scale-95 shadow-2xs cursor-pointer"
+              title={viewMode === "list" ? "কার্ড ভিউতে পরিবর্তন করুন" : "টেবিল ভিউতে পরিবর্তন করুন"}
+            >
+              {viewMode === "list" ? (
+                <>
+                  <LayoutGrid className="w-4 h-4 text-emerald-700" />
+                  <span className="hidden sm:inline">কার্ড ভিউ</span>
+                </>
+              ) : (
+                <>
+                  <List className="w-4 h-4 text-emerald-700" />
+                  <span className="hidden sm:inline">টেবিল ভিউ</span>
+                </>
+              )}
+            </button>
 
             {/* Cart Button */}
             <button
