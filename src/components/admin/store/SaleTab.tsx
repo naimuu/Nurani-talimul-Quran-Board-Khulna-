@@ -1026,17 +1026,22 @@ const generateInvoiceHTML = (sale: Sale, coverUrl: string, qrCodeUrl?: string, b
         </div>
 
         <div style="margin-top: 6px; padding: 10px; background: #f0fdf4; border-radius: 6px; border: 1px solid #bbf7d0; font-size: 11px; color: #166534; text-align: left;">
-          <strong>🚚 কুরিয়ার নীতিমালা:</strong> ৫,০০০ টাকার কম অর্ডারে “পাঠাও কুরিয়ার”-এর মাধ্যমে পাঠানো হয় (প্রথম ২ কেজি ১৮০ ৳, পরের প্রতি কেজি ২৫ ৳, সর্বোচ্চ ১৫ কেজি)। ৫,০০০ ৳ বা তদূর্ধ্ব অর্ডারে ফ্রি ডেলিভারি।
+          <strong>🚚 কুরিয়ার বিল:</strong> মাদরাসার জন্য আলাদা কোনো কুরিয়ার নীতিমালা প্রযোজ্য নয় (কুরিয়ার নীতিমালা শুধুমাত্র কেন্দ্রের জন্য)। মাদরাসা কর্তৃপক্ষ কুরিয়ার বিল পরিশোধ করে নিবেন অথবা পার্সেল হাতে পেয়ে কুরিয়ার বাহককে পরিশোধ করবেন।
         </div>
 
-        <div class="qr-barcode-section">
-          <div style="text-align: left;">
-            <p style="margin: 0 0 4px; font-size: 11px; font-weight: bold; color: #475569;">বারকোড:</p>
-            ${barcodeSVG || ''}
-          </div>
-          <div style="text-align: right;">
-            <p style="margin: 0 0 4px; font-size: 11px; font-weight: bold; color: #475569;">অনলাইন ট্র্যাক কিউআর:</p>
-            ${qrCodeUrl ? `<img src="${qrCodeUrl}" alt="QR" style="width: 60px; height: 60px; display: inline-block;" />` : ''}
+        <div style="display: flex; justify-content: space-between; margin-top: 46px; margin-bottom: 8px; padding-top: 4px; page-break-inside: avoid;">
+          <div style="text-align: center; width: 30%; border-top: 1px dashed #334155; padding-top: 4px; font-size: 10px; font-weight: bold;">গ্রাহক / মুহতামিমের স্বাক্ষর</div>
+          <div style="text-align: center; width: 30%; border-top: 1px dashed #334155; padding-top: 4px; font-size: 10px; font-weight: bold;">আদায়কারী / বুকিংকারীর স্বাক্ষর</div>
+          <div style="text-align: center; width: 30%; border-top: 1px dashed #334155; padding-top: 4px; font-size: 10px; font-weight: bold;">হিসাব ও পরীক্ষা শাখা</div>
+        </div>
+
+        <div class="qr-barcode-section" style="justify-content: flex-start; gap: 10px;">
+          <div style="text-align: left; display: flex; align-items: center; gap: 8px;">
+            ${qrCodeUrl ? `<img src="${qrCodeUrl}" alt="QR" style="width: 56px; height: 56px; display: block;" />` : ''}
+            <div>
+              <p style="margin: 0 0 2px; font-size: 10px; font-weight: bold; color: #475569;">অনলাইনে যাচাই করুন (QR কোড)</p>
+              <p style="margin: 0; font-size: 10px; font-family: monospace; font-weight: bold; color: #0f172a;">${sale.invoiceId || ''}</p>
+            </div>
           </div>
         </div>
         </div>

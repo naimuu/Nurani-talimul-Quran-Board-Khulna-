@@ -305,8 +305,11 @@ export default function QuestionOrderPage() {
         if (data.deliveryAddress) setDeliveryAddress(data.deliveryAddress);
       }
 
-      const savedMode = localStorage.getItem("question_view_mode");
-      if (savedMode === "table" || savedMode === "card") setViewMode(savedMode);
+      // Default to card view
+      setViewMode("card");
+      try {
+        localStorage.setItem("question_view_mode", "card");
+      } catch {}
 
       // Auto-detect referral link param (?ref=... or ?referral=...) or cached referral
       const urlParams = new URLSearchParams(window.location.search);
@@ -1219,9 +1222,9 @@ export default function QuestionOrderPage() {
               type="button"
               onClick={() => changeViewMode(viewMode === "table" ? "card" : "table")}
               className="p-2 sm:px-3 sm:py-2 bg-slate-50 hover:bg-slate-100 border border-slate-200 hover:border-slate-300 text-slate-700 font-bold rounded-xl text-xs sm:text-sm flex items-center gap-1.5 shrink-0 transition-all active:scale-95 shadow-2xs cursor-pointer"
-              title={viewMode === "table" ? "কার্ড ভিউতে পরিবর্তন করুন" : "টেবিল ভিউতে পরিবর্তন করুন"}
+              title={viewMode === "card" ? "বর্তমান: কার্ড ভিউ (টেবিল ভিউতে যেতে ক্লিক করুন)" : "বর্তমান: টেবিল ভিউ (কার্ড ভিউতে যেতে ক্লিক করুন)"}
             >
-              {viewMode === "table" ? (
+              {viewMode === "card" ? (
                 <>
                   <LayoutGrid className="w-4 h-4 text-emerald-700" />
                   <span className="hidden sm:inline">কার্ড ভিউ</span>

@@ -7,16 +7,16 @@ export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
   try {
-    const notices = await (prisma as any).notice.findMany({
+    const notices = await prisma.notice.findMany({
       orderBy: { createdAt: "desc" },
       take: 50,
       select: {
         id: true,
         title: true,
         content: true,
+        isPublic: true,
         createdAt: true,
-        type: true,
-        fileUrl: true,
+        updatedAt: true,
       },
     });
     return NextResponse.json(notices, {

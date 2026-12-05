@@ -1152,7 +1152,10 @@ function DeliveryPolicyAlertModal({
                     <strong className="text-slate-900">অন্যান্য কুরিয়ার ও ট্রান্সপোর্ট:</strong> সুন্দরবন, এস এ পরিবহন বা দূরপাল্লার বাসের মাধ্যমে সরাসরি প্রেরণ।
                   </div>
                 </div>
-                <p className="text-[11px] text-slate-500 bg-amber-50 p-2.5 rounded-xl border border-amber-200/80 leading-relaxed">
+                <div className="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-950 text-xs leading-relaxed">
+                  <strong>📌 মাদরাসার কুরিয়ার বিল:</strong> মাদরাসার জন্য আলাদা কোনো কুরিয়ার নীতিমালা নেই (কুরিয়ার নীতিমালা শুধুমাত্র কেন্দ্রের জন্য প্রযোজ্য)। মাদরাসা কর্তৃপক্ষ কুরিয়ার বিল পরিশোধ করে নিবেন অথবা পার্সেল হাতে পেয়ে কুরিয়ার বাহককে পরিশোধ করবেন।
+                </div>
+                <p className="text-[11px] text-slate-500 bg-slate-50 p-2.5 rounded-xl border border-slate-200/80 leading-relaxed">
                   ⏱️ <strong>সময়সীমা:</strong> অর্ডার কনফার্মের ২৪-৪৮ ঘণ্টার মধ্যে পার্সেল বুকিং দেওয়া হয় এবং ট্র্যাকিং কোড এসএমএস/অনলাইনে পাওয়া যায়।
                 </p>
               </div>
@@ -2558,14 +2561,14 @@ export default function StorePage() {
               <div style="font-weight: 700;"><span>মোট পার্সেল ওজন:</span><span style="font-weight: 800;">${(orderToPrint.totalWeight || 1.0)} কেজি</span></div>
               <div>
                 <span>কুরিয়ার চার্জ (${orderToPrint.courierName || 'পাঠাও কুরিয়ার'}):</span>
-                <span>${(orderToPrint.deliveryCharge !== undefined ? orderToPrint.deliveryCharge : Math.max(0, orderToPrint.totalAmount - orderToPrint.items.reduce((s: number, i: any) => s + (i.quantity * i.unitPrice), 0))) > 0 ? `${(orderToPrint.deliveryCharge !== undefined ? orderToPrint.deliveryCharge : Math.max(0, orderToPrint.totalAmount - orderToPrint.items.reduce((s: number, i: any) => s + (i.quantity * i.unitPrice), 0))).toFixed(2)} ৳` : '০.০০ ৳ (ফ্রি)'}</span>
+                <span>${(orderToPrint.deliveryCharge !== undefined ? orderToPrint.deliveryCharge : Math.max(0, orderToPrint.totalAmount - orderToPrint.items.reduce((s: number, i: any) => s + (i.quantity * i.unitPrice), 0))) > 0 ? `${(orderToPrint.deliveryCharge !== undefined ? orderToPrint.deliveryCharge : Math.max(0, orderToPrint.totalAmount - orderToPrint.items.reduce((s: number, i: any) => s + (i.quantity * i.unitPrice), 0))).toFixed(2)} ৳` : ((orderToPrint.courierName || '').includes('নিজে') ? 'চার্জ নাই' : 'কুরিয়ার বাহককে দিতে হবে')}</span>
               </div>
               <div style="font-weight:bold; border-top: 1px solid #cbd5e1; padding-top: 6px;"><span>বর্তমান বিল:</span><span>${orderToPrint.totalAmount.toFixed(2)} ৳</span></div>
               ${orderToPrint.previousDue ? `<div><span>পূর্বের বকেয়া:</span><span>${orderToPrint.previousDue.toFixed(2)} ৳</span></div>` : ''}
               <div class="grand-total"><span>সর্বমোট প্রদেয়:</span><span>${(orderToPrint.totalAmount + (orderToPrint.previousDue || 0)).toFixed(2)} ৳</span></div>
             </div>
             <div style="margin-top: 25px; padding: 10px; background: #f0fdf4; border-radius: 6px; border: 1px solid #bbf7d0; font-size: 11px; color: #166534;">
-              <strong>🚚 কুরিয়ার ও ডেলিভারি নীতিমালা:</strong> নির্ধারিত ডেলিভারি মাধ্যমে (পাঠাও, স্টীডফাস্ট, নিজস্ব সংগ্রহ, কুরিয়ার বা ট্রান্সপোর্ট) পার্সেল পাঠানো হয়।
+              <strong>🚚 কুরিয়ার বিল:</strong> মাদরাসার জন্য আলাদা কোনো কুরিয়ার নীতিমালা প্রযোজ্য নয় (কুরিয়ার নীতিমালা শুধুমাত্র কেন্দ্রের জন্য)। মাদরাসা কর্তৃপক্ষ কুরিয়ার বিল পরিশোধ করে নিবেন অথবা পার্সেল হাতে পেয়ে কুরিয়ার বাহককে পরিশোধ করবেন।
             </div>
           </body>
         </html>
@@ -2726,15 +2729,10 @@ export default function StorePage() {
     };
     document.addEventListener("visibilitychange", handleVisibility);
 
-    // Load view mode from localStorage (default to card)
+    // Default view mode to card
+    setViewMode("card");
     try {
-      const savedView = localStorage.getItem("store_view_mode");
-      if (savedView === "card" || savedView === "list") {
-        setViewMode(savedView);
-      } else {
-        setViewMode("card");
-        localStorage.setItem("store_view_mode", "card");
-      }
+      localStorage.setItem("store_view_mode", "card");
     } catch { }
     // Load favourites from localStorage
     try {
@@ -3058,7 +3056,7 @@ export default function StorePage() {
               <option value="name">নামানুসারে</option>
             </select>
 
-            {/* View Mode Single Button Toggle: কার্ড ভিউ ও টেবিল ভিউ এক বাটনে (প্রশ্ন অর্ডারের মতো) */}
+            {/* View Mode Single Button Toggle: কার্ড ভিউ ও টেবিল ভিউ এক বাটনে (বর্তমান ভিউ প্রদর্শিত) */}
             <button
               type="button"
               onClick={() => {
@@ -3067,9 +3065,9 @@ export default function StorePage() {
                 try { localStorage.setItem("store_view_mode", nextMode); } catch { }
               }}
               className="p-2 sm:px-3 sm:py-2 bg-slate-50 hover:bg-slate-100 border border-slate-200 hover:border-slate-300 text-slate-700 font-bold rounded-xl text-xs sm:text-sm flex items-center gap-1.5 shrink-0 transition-all active:scale-95 shadow-2xs cursor-pointer"
-              title={viewMode === "list" ? "কার্ড ভিউতে পরিবর্তন করুন" : "টেবিল ভিউতে পরিবর্তন করুন"}
+              title={viewMode === "card" ? "বর্তমান: কার্ড ভিউ (টেবিল ভিউতে যেতে ক্লিক করুন)" : "বর্তমান: টেবিল ভিউ (কার্ড ভিউতে যেতে ক্লিক করুন)"}
             >
-              {viewMode === "list" ? (
+              {viewMode === "card" ? (
                 <>
                   <LayoutGrid className="w-4 h-4 text-emerald-700" />
                   <span className="hidden sm:inline">কার্ড ভিউ</span>

@@ -864,8 +864,10 @@ export function TrackOrderModal({
                           </p>
                           {deliveryCharge > 0 ? (
                             <p className="font-bold text-slate-800">৳{deliveryCharge.toFixed(2)}</p>
+                          ) : (order.courierName || '').includes('নিজে') ? (
+                            <p className="font-bold text-blue-600">চার্জ নাই (নিজস্ব সংগ্রহ)</p>
                           ) : (
-                            <p className="font-bold text-emerald-600">০.০০ ৳ (ফ্রি ডেলিভারি 🎉)</p>
+                            <p className="font-bold text-emerald-700">কুরিয়ার বাহককে পরিশোধযোগ্য</p>
                           )}
                         </div>
                       </>
@@ -879,7 +881,7 @@ export function TrackOrderModal({
                   <div className="col-span-2 text-[11px] text-emerald-800 bg-emerald-50 p-2.5 rounded-xl border border-emerald-200 flex items-start gap-1.5 mt-0.5">
                     <span className="shrink-0 text-xs">🚚</span>
                     <span>
-                      <strong>কুরিয়ার নীতিমালা:</strong> ৫,০০০ টাকার কম অর্ডারে “পাঠাও কুরিয়ার”-এর মাধ্যমে পাঠানো হয় (প্রথম ২ কেজি ১৮০ ৳, পরের প্রতি কেজি ২৫ ৳, সর্বোচ্চ ১৫ কেজি)। ৫,০০০ ৳ বা তদূর্ধ্ব অর্ডারে ফ্রি ডেলিভারি।
+                      <strong>কুরিয়ার বিল (মাদরাসা):</strong> মাদরাসার জন্য আলাদা কোনো কুরিয়ার নীতিমালা প্রযোজ্য নয় (কুরিয়ার নীতিমালা শুধুমাত্র কেন্দ্রের জন্য)। মাদরাসা কর্তৃপক্ষ কুরিয়ার বিল পরিশোধ করে নিবেন অথবা পার্সেল হাতে পেয়ে কুরিয়ার বাহককে পরিশোধ করবেন।
                     </span>
                   </div>
                   

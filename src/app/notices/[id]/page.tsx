@@ -1,9 +1,9 @@
-import { PrismaClient } from "@prisma/client";
+import { prisma } from "@/lib/prisma";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft, Calendar, FileText, Download } from "lucide-react";
 
-const prisma = new PrismaClient();
+export const dynamic = "force-dynamic";
 
 export default async function NoticeDetailsPage({
   params,

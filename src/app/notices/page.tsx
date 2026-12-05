@@ -29,10 +29,10 @@ export default function NoticesPage() {
 
   const fetchNotices = async () => {
     try {
-      const res = await fetch("/api/notices");
+      const res = await fetch(`/api/notices?t=${Date.now()}`, { cache: "no-store" });
       if (res.ok) {
         const data = await res.json();
-        setNotices(data);
+        setNotices(Array.isArray(data) ? data : []);
       }
     } catch (error) {
       console.error("Failed to fetch notices", error);
@@ -45,13 +45,19 @@ export default function NoticesPage() {
       await fetchNotices();
       
       try {
-        const authRes = await fetch("/api/auth/me");
+        const authRes = await fetch(`/api/auth/me?t=${Date.now()}`, {
+          cache: "no-store",
+          credentials: "same-origin",
+        });
         if (authRes.ok) {
           const user = await authRes.json();
-          if (user.role === "ADMIN") setIsAdmin(true);
+          setIsAdmin(String(user?.role || "").toUpperCase() === "ADMIN");
+        } else {
+          setIsAdmin(false);
         }
       } catch (error) {
         console.error("Auth check failed", error);
+        setIsAdmin(false);
       }
       setIsLoading(false);
     };
@@ -150,7 +156,7 @@ export default function NoticesPage() {
         </div>
 
         {/* Editor Modal / Container */}
-        {showEditor && (
+        {isAdmin && showEditor && (
           <div className="bg-white rounded-2xl p-5 border border-emerald-200 shadow-md">
             <NoticeEditor
               noticeId={editingNotice?.id}

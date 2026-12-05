@@ -1,4 +1,4 @@
-import { generateQRCodeDataUrl, generateBarcodeSVG } from "@/lib/qrHelper";
+import { generateQRCodeDataUrl } from "@/lib/qrHelper";
 import { cleanAddressNotes, parseQuestionItemsFromNotes } from "@/lib/orderTimeline";
 
 export interface PrintInvoiceOptions {
@@ -93,7 +93,6 @@ export async function generateInvoiceHTML(
     qrCodeUrl = await generateQRCodeDataUrl(trackingUrl);
   } catch (_) {}
 
-  const barcodeSVG = generateBarcodeSVG(order.invoiceId || "NBK");
   const itemsSubtotal = displayItems.reduce(
     (s: number, i: any) => s + i.quantity * Number(i.unitPrice || 0),
     0
@@ -462,9 +461,9 @@ export async function generateInvoiceHTML(
       .signatures-row {
         display: flex;
         justify-content: space-between;
-        margin-top: 18px;
-        margin-bottom: 2px;
-        padding-top: 2px;
+        margin-top: 46px;
+        margin-bottom: 6px;
+        padding-top: 4px;
         page-break-inside: avoid;
         break-inside: avoid;
         background: transparent;
@@ -473,7 +472,7 @@ export async function generateInvoiceHTML(
         text-align: center;
         width: 30%;
         border-top: 1px dashed #000000;
-        padding-top: 3px;
+        padding-top: 4px;
         font-size: 9.5px;
         font-weight: 700;
         color: #000000 !important;
@@ -481,11 +480,12 @@ export async function generateInvoiceHTML(
       }
       .footer-bar {
         display: flex;
-        justify-content: space-between;
+        justify-content: flex-start;
         align-items: center;
+        gap: 12px;
         border-top: 1px dashed #000000;
-        padding-top: 4px;
-        margin-top: 6px;
+        padding-top: 6px;
+        margin-top: 8px;
         page-break-inside: avoid;
         break-inside: avoid;
         background: transparent;
@@ -738,13 +738,12 @@ export async function generateInvoiceHTML(
       </div>
 
       <div class="footer-bar">
-        <div style="text-align: left;">
-          <p style="margin: 0 0 1px; font-size: 8.5px; font-weight: 700;">ট্র্যাকিং বারকোড:</p>
-          ${barcodeSVG}
-        </div>
-        <div style="text-align: right;">
-          <p style="margin: 0 0 1px; font-size: 8.5px; font-weight: 700;">অনলাইনে যাচাই করুন:</p>
-          ${qrCodeUrl ? `<img src="${qrCodeUrl}" alt="QR" style="width: 42px; height: 42px; display: inline-block;" />` : ""}
+        <div style="text-align: left; display: flex; align-items: center; gap: 8px;">
+          ${qrCodeUrl ? `<img src="${qrCodeUrl}" alt="QR" style="width: 52px; height: 52px; display: block; border: 1px solid #e2e8f0; padding: 2px; border-radius: 3px;" />` : ""}
+          <div>
+            <p style="margin: 0 0 2px; font-size: 8.5px; font-weight: 700;">অনলাইনে যাচাই করুন (QR কোড)</p>
+            <p style="margin: 0; font-size: 9px; font-family: monospace; font-weight: 700;">${order.invoiceId || ""}</p>
+          </div>
         </div>
       </div>
 
