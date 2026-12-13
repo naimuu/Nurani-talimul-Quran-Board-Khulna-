@@ -11,6 +11,7 @@ import { generateQRCodeDataUrl, generateBarcodeSVG } from '@/lib/qrHelper';
 import { calculateDeliveryCost } from '@/lib/deliveryCost';
 import { isQuestionOrder } from './OrderTab';
 import { isQuestionProduct } from './StockTab';
+import { sanitizeBdMobileInput, isValidBdMobile } from '@/lib/phoneValidation';
 
 function formatPromiseDate(dateStr?: string | null) {
   if (!dateStr) return null;
@@ -344,6 +345,16 @@ function NewSaleModal({ onClose, onSaved, storeCategory = 'all' }: { onClose: ()
       setError('ক্রেতার নাম ও কমপক্ষে ১টি পণ্য যোগ করুন।'); return;
     }
     setLoading(true);
+    const hasQuestionItems = storeCategory === 'question' || items.some(i => {
+      const prod = allProducts.find(p => p.id === i.productId);
+      return prod ? isQuestionProduct(prod) : false;
+    });
+    const orderTypeTag = hasQuestionItems ? '[প্রশ্নের অর্ডার]' : '[বইয়ের অর্ডার]';
+    const agentNote = matchedAgent 
+      ? `[${matchedAgent.category === 'agent' ? 'বই এজেন্ট' : 'কেন্দ্র জিম্মাদার'}: ${matchedAgent.name} (ফোন: ${matchedAgent.phone})${matchedAgent.code ? ` (${matchedAgent.code})` : ''} | কমিশন: ৳${discountAmount.toFixed(2)} (${discountValue}%)]` 
+      : '';
+    const finalNotes = agentNote ? `${orderTypeTag} | ${agentNote}` : orderTypeTag;
+
     const res = await fetch('/api/store/sales', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -359,9 +370,7 @@ function NewSaleModal({ onClose, onSaved, storeCategory = 'all' }: { onClose: ()
         deliveryCharge: parsedDelivery,
         courierName: courierName || "পাঠাও কুরিয়ার",
         totalWeight: autoDelivery.totalWeightKg,
-        notes: matchedAgent 
-          ? `[${matchedAgent.category === 'agent' ? 'বই এজেন্ট' : 'কেন্দ্র জিম্মাদার'}: ${matchedAgent.name} (ফোন: ${matchedAgent.phone})${matchedAgent.code ? ` (${matchedAgent.code})` : ''} | কমিশন: ৳${discountAmount.toFixed(2)} (${discountValue}%)]` 
-          : undefined,
+        notes: finalNotes,
       }),
     });
     setLoading(false);
@@ -567,23 +576,27 @@ function NewSaleModal({ onClose, onSaved, storeCategory = 'all' }: { onClose: ()
                   <input 
                     value={customerPhone} 
                     onChange={e => {
-                      const val = e.target.value;
+                      const val = sanitizeBdMobileInput(e.target.value);
                       setCustomerPhone(val);
-                      if (val.replace(/\D/g, '').length >= 10) {
+                      if (isValidBdMobile(val)) {
                         lookupAgentByPhone(val);
                       } else {
                         setMatchedAgent(null);
                       }
                     }} 
                     onBlur={() => {
-                      if (customerPhone.replace(/\D/g, '').length >= 10) {
+                      if (isValidBdMobile(customerPhone)) {
                         lookupAgentByPhone(customerPhone);
                       }
                     }}
                     type="tel"
-                    placeholder="017..." 
+                    inputMode="numeric"
+                    maxLength={11}
+                    pattern="01[0-9]{9}"
+                    placeholder="01XXXXXXXXX" 
                     lang="en"
-                    className="w-full px-4 py-2.5 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/50 text-sm" 
+                    dir="ltr"
+                    className="w-full px-4 py-2.5 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/50 text-sm font-mono" 
                   />
                 </div>
               </div>

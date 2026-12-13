@@ -94,16 +94,16 @@ export default async function Home() {
             </div>
           </div>
 
-          {/* Mobile Optimized Layout */}
-          <div className="flex lg:hidden flex-col gap-3.5">
-            {/* Top Horizontally Scrollable Quick Bar with Popup Modal Triggers */}
+          {/* Mobile App-Like Optimized Layout */}
+          <div className="flex lg:hidden flex-col gap-3">
+            {/* 1. Primary App-Style Quick Services Grid (immediately above the fold) */}
+            <HomeServiceShortcutCards />
+
+            {/* 2. Quick Utility Bar: Important Links & Notice Board */}
             <HomeMobileNavModals notices={notices} />
 
-            {/* Training Schedule & Shortcuts on Mobile */}
-            <div className="w-full space-y-3">
-              <HomeServiceShortcutCards />
-              <TrainingSchedule />
-            </div>
+            {/* 3. Training Schedule */}
+            <TrainingSchedule />
           </div>
         </section>
 

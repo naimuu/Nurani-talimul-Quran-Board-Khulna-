@@ -7,6 +7,7 @@ import { calculateDeliveryCost } from "@/lib/deliveryCost";
 import { cookies } from "next/headers";
 import * as jose from "jose";
 import { generateUniqueInvoiceId } from "@/lib/invoiceHelper";
+import { getBdMobileValidationError } from "@/lib/phoneValidation";
 
 async function verifyAdminAuth(): Promise<boolean> {
   try {
@@ -49,10 +50,18 @@ export async function POST(request: Request) {
       referralAgentCode,
       referralAgentPhone,
       referralCommissionPercent,
+      orderType,
     } = await request.json();
 
     if (!customerName || !items || items.length === 0) {
       return NextResponse.json({ error: "customerName and items are required" }, { status: 400 });
+    }
+
+    if (customerPhone) {
+      const phoneErr = getBdMobileValidationError(String(customerPhone));
+      if (phoneErr) {
+        return NextResponse.json({ error: phoneErr }, { status: 400 });
+      }
     }
 
     const isAdminUser = await verifyAdminAuth();
@@ -165,6 +174,11 @@ export async function POST(request: Request) {
       }
     }
 
+    const isExplicitQuestionOrder =
+      String(orderType || "").toUpperCase() === "QUESTION" ||
+      String(orderType || "").toUpperCase() === "EXAM_QUESTION" ||
+      String(notes || "").includes("[প্রশ্নের অর্ডার]");
+
     // Process items
     const itemsToCreate: any[] = [];
     const itemsForDeliveryCalc: any[] = [];
@@ -181,12 +195,12 @@ export async function POST(request: Request) {
         product = await (prisma as any).storeProduct.create({
           data: {
             name: item.name,
-            category: "প্রশ্নপত্র",
+            category: isExplicitQuestionOrder ? "প্রশ্নপত্র" : "বই",
             price: Number(item.unitPrice) || 0,
             stock: 9999,
             weight: Number(item.weight) || 0.25,
             className: item.className || null,
-            visibility: "academic",
+            visibility: isExplicitQuestionOrder ? "academic" : "public",
             barcode: `__NO_BARCODE_auto_${Date.now()}_${Math.random()}__`,
           },
         });
@@ -195,11 +209,11 @@ export async function POST(request: Request) {
         product = await (prisma as any).storeProduct.create({
           data: {
             name: item.name || "অর্ডারকৃত পণ্য",
-            category: "অন্যান্য",
+            category: isExplicitQuestionOrder ? "প্রশ্নপত্র" : "অন্যান্য",
             price: Number(item.unitPrice) || 0,
             stock: 9999,
             weight: Number(item.weight) || 0.25,
-            visibility: "academic",
+            visibility: isExplicitQuestionOrder ? "academic" : "public",
             barcode: `__NO_BARCODE_auto_${Date.now()}_${Math.random()}__`,
           },
         });

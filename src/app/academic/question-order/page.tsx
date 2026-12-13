@@ -3,6 +3,12 @@
 import React, { useState, useEffect, useMemo, useCallback } from "react";
 import Link from "next/link";
 import {
+  sanitizeBdMobileInput,
+  getBdMobileValidationError,
+  isValidBdMobile,
+  BD_MOBILE_HINT,
+} from "@/lib/phoneValidation";
+import {
   FileQuestion,
   Search,
   ShoppingCart,
@@ -820,8 +826,11 @@ export default function QuestionOrderPage() {
           autoFilled.ownerName = true;
         }
         if (data.contactNo?.trim()) {
-          setContactNo(data.contactNo.trim());
-          autoFilled.contactNo = true;
+          const cleanContact = sanitizeBdMobileInput(data.contactNo.trim());
+          setContactNo(cleanContact);
+          if (isValidBdMobile(cleanContact)) {
+            autoFilled.contactNo = true;
+          }
         }
         if (data.ilhak?.trim()) {
           setIlhak(data.ilhak.trim());
@@ -909,9 +918,10 @@ export default function QuestionOrderPage() {
       toast.error("মুহতামিম / আবেদনকারীর নাম পূরণ করুন");
       return;
     }
-    if (!contactNo.trim()) {
-      setErrorMsg("মোবাইল নম্বর পূরণ করুন");
-      toast.error("মোবাইল নম্বর পূরণ করুন");
+    const phoneErr = getBdMobileValidationError(contactNo);
+    if (phoneErr) {
+      setErrorMsg(phoneErr);
+      toast.error(phoneErr);
       return;
     }
     if (!effectiveAddress.trim() || !geoAddress.division || !geoAddress.district) {
@@ -956,11 +966,26 @@ export default function QuestionOrderPage() {
 
     const isPartialReceipt = paymentOption === "money_receipt" && receiptVerifyStatus === "valid" && receiptBalance < finalPayableAmount;
 
+    const submitPhoneErr = getBdMobileValidationError(contactNo);
+    if (submitPhoneErr) {
+      setErrorMsg(submitPhoneErr);
+      toast.error(submitPhoneErr);
+      return;
+    }
+
     if (paymentOption === "pay_now") {
       if (!senderNumber.trim()) {
         setErrorMsg("যে নম্বর বা অ্যাকাউন্ট থেকে পেমেন্ট পাঠিয়েছেন তা লিখুন");
         toast.error("যে নম্বর বা অ্যাকাউন্ট থেকে পেমেন্ট পাঠিয়েছেন তা লিখুন");
         return;
+      }
+      if (selectedPaymentTab === "mobile") {
+        const senderErr = getBdMobileValidationError(senderNumber);
+        if (senderErr) {
+          setErrorMsg(`প্রেরক মোবাইল নম্বর: ${senderErr}`);
+          toast.error(senderErr);
+          return;
+        }
       }
       if (!trxId.trim()) {
         setErrorMsg("পেমেন্ট ট্রানজেকশন আইডি (TrxID) প্রদান করুন");
@@ -980,6 +1005,14 @@ export default function QuestionOrderPage() {
           setErrorMsg("বাকি টাকার প্রেরক নম্বর বা অ্যাকাউন্ট লিখুন");
           toast.error("বাকি টাকার প্রেরক নম্বর বা অ্যাকাউন্ট লিখুন");
           return;
+        }
+        if (selectedPaymentTab === "mobile") {
+          const remSenderErr = getBdMobileValidationError(remainingSenderNumber);
+          if (remSenderErr) {
+            setErrorMsg(`বাকি টাকার প্রেরক নম্বর: ${remSenderErr}`);
+            toast.error(remSenderErr);
+            return;
+          }
         }
         if (!remainingTrxId.trim()) {
           setErrorMsg("বাকি টাকার ট্রানজেকশন আইডি (TrxID) প্রদান করুন");
@@ -1046,6 +1079,7 @@ export default function QuestionOrderPage() {
           customerPhone: contactNo.trim(),
           instituteId: instituteName.trim(),
           items: orderItems,
+          orderType: "QUESTION",
           notes: fullNotes,
           paymentOption,
           paymentProvider: paymentOption === "pay_later" ? "বকেয়া (পরে পরিশোধ)" : effectiveMethodName,
@@ -1978,31 +2012,41 @@ export default function QuestionOrderPage() {
                       </div>
                       <input
                         type="tel"
+                        inputMode="numeric"
+                        maxLength={11}
+                        pattern="01[0-9]{9}"
+                        lang="en"
+                        dir="ltr"
                         required
                         value={contactNo}
                         onChange={(e) => {
-                          const val = e.target.value;
+                          const val = sanitizeBdMobileInput(e.target.value);
                           setContactNo(val);
-                          const clean = val.replace(/\D/g, "");
-                          if (clean.length === 11 && clean.startsWith("01")) {
-                            lookupMadrasaInfo(clean, true);
+                          if (isValidBdMobile(val)) {
+                            lookupMadrasaInfo(val, true);
                           }
                         }}
                         onBlur={() => {
-                          const clean = contactNo.replace(/\D/g, "");
-                          if (clean.length === 11 && clean.startsWith("01")) {
-                            lookupMadrasaInfo(clean, true);
+                          if (isValidBdMobile(contactNo)) {
+                            lookupMadrasaInfo(contactNo, true);
                           }
                         }}
                         readOnly={!!autoFilledFields.contactNo}
                         disabled={!!autoFilledFields.contactNo}
                         placeholder="01XXXXXXXXX"
-                        className={`w-full px-3 py-1.5 border rounded-lg font-semibold transition-all ${
+                        className={`w-full px-3 py-1.5 border rounded-lg font-semibold font-mono transition-all ${
                           autoFilledFields.contactNo
                             ? "bg-slate-100/90 text-slate-700 border-slate-200 cursor-not-allowed select-none"
-                            : "border-slate-200 bg-white focus:outline-emerald-600"
+                            : contactNo && !isValidBdMobile(contactNo)
+                              ? "border-red-300 bg-red-50/40 focus:outline-red-500"
+                              : "border-slate-200 bg-white focus:outline-emerald-600"
                         }`}
                       />
+                      {!autoFilledFields.contactNo && (
+                        <p className={`text-[10px] mt-1 ${contactNo && !isValidBdMobile(contactNo) ? "text-red-600 font-semibold" : "text-slate-400"}`}>
+                          {contactNo && !isValidBdMobile(contactNo) ? getBdMobileValidationError(contactNo) : BD_MOBILE_HINT}
+                        </p>
+                      )}
                     </div>
                   </div>
 
@@ -2294,11 +2338,22 @@ export default function QuestionOrderPage() {
                               প্রেরক নম্বর / A/C <span className="text-red-500">*</span>
                             </label>
                             <input
-                              type="text"
+                              type={selectedPaymentTab === "mobile" ? "tel" : "text"}
+                              inputMode={selectedPaymentTab === "mobile" ? "numeric" : "text"}
+                              maxLength={selectedPaymentTab === "mobile" ? 11 : undefined}
+                              pattern={selectedPaymentTab === "mobile" ? "01[0-9]{9}" : undefined}
+                              lang="en"
+                              dir="ltr"
                               value={senderNumber}
-                              onChange={(e) => setSenderNumber(e.target.value)}
-                              placeholder="যে নম্বর বা হিসাব থেকে টাকা পাঠিয়েছেন"
-                              className="w-full px-3 py-2 rounded-lg border border-slate-200 focus:outline-none focus:border-[#095738] text-xs font-semibold"
+                              onChange={(e) =>
+                                setSenderNumber(
+                                  selectedPaymentTab === "mobile"
+                                    ? sanitizeBdMobileInput(e.target.value)
+                                    : e.target.value.replace(/[^\x20-\x7E]/g, "")
+                                )
+                              }
+                              placeholder={selectedPaymentTab === "mobile" ? "01XXXXXXXXX (ইংরেজিতে ১১ ডিজিট)" : "যে হিসাব থেকে টাকা পাঠিয়েছেন"}
+                              className="w-full px-3 py-2 rounded-lg border border-slate-200 focus:outline-none focus:border-[#095738] text-xs font-semibold font-mono"
                             />
                           </div>
                           <div>
@@ -2406,11 +2461,22 @@ export default function QuestionOrderPage() {
 
                               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                 <input
-                                  type="text"
+                                  type={selectedPaymentTab === "mobile" ? "tel" : "text"}
+                                  inputMode={selectedPaymentTab === "mobile" ? "numeric" : "text"}
+                                  maxLength={selectedPaymentTab === "mobile" ? 11 : undefined}
+                                  pattern={selectedPaymentTab === "mobile" ? "01[0-9]{9}" : undefined}
+                                  lang="en"
+                                  dir="ltr"
                                   value={remainingSenderNumber}
-                                  onChange={(e) => setRemainingSenderNumber(e.target.value)}
-                                  placeholder="প্রেরক নম্বর / অ্যাকাউন্ট *"
-                                  className="w-full px-3 py-2 rounded-lg border border-slate-200 focus:outline-none focus:border-[#095738] text-xs font-semibold"
+                                  onChange={(e) =>
+                                    setRemainingSenderNumber(
+                                      selectedPaymentTab === "mobile"
+                                        ? sanitizeBdMobileInput(e.target.value)
+                                        : e.target.value.replace(/[^\x20-\x7E]/g, "")
+                                    )
+                                  }
+                                  placeholder={selectedPaymentTab === "mobile" ? "01XXXXXXXXX (ইংরেজিতে ১১ ডিজিট) *" : "প্রেরক নম্বর / অ্যাকাউন্ট *"}
+                                  className="w-full px-3 py-2 rounded-lg border border-slate-200 focus:outline-none focus:border-[#095738] text-xs font-semibold font-mono"
                                 />
                                 <input
                                   type="text"

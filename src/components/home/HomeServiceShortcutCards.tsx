@@ -1,121 +1,156 @@
 "use client";
-import React from "react";
+import React, { useState } from "react";
 import Link from "next/link";
 import {
   ShoppingBag,
   FileCheck,
   Building2,
   GraduationCap,
-  ArrowRight,
-  Sparkles
+  FileSearch,
+  Award,
+  Search,
+  Bell,
 } from "lucide-react";
+import ReevaluationModal from "./ReevaluationModal";
 
-interface ServiceCardItem {
+interface QuickServiceItem {
   id: string;
-  title: string;
-  subtitle: string;
-  href: string;
-  badge: string;
+  label: string;
+  href?: string;
+  action?: "reevaluation";
   icon: React.ElementType;
-  gradient: string;
-  badgeStyle: string;
   iconBg: string;
-  borderColor: string;
+  iconColor: string;
+  hoverBorder: string;
+  dot?: boolean;
 }
 
-const serviceCards: ServiceCardItem[] = [
+const QUICK_SERVICES: QuickServiceItem[] = [
   {
     id: "books",
-    title: "বই ও স্টেশনারি অর্ডার",
-    subtitle: "পাঠ্যবই, খাতা ও শিক্ষা উপকরণ",
+    label: "বই অর্ডার",
     href: "/store",
-    badge: "অনলাইন শপ",
     icon: ShoppingBag,
-    gradient: "from-[#053224] via-[#095738] to-[#0c6b46]",
-    badgeStyle: "bg-amber-400 text-slate-950",
-    iconBg: "bg-amber-400 text-slate-950",
-    borderColor: "border-emerald-500/30 hover:border-amber-400/60"
+    iconBg: "bg-emerald-50 group-hover:bg-emerald-100",
+    iconColor: "text-emerald-700",
+    hoverBorder: "hover:border-emerald-300",
   },
   {
     id: "questions",
-    title: "প্রশ্নপত্র অর্ডার",
-    subtitle: "সাময়িক ও বার্ষিক পরীক্ষার প্রশ্ন",
+    label: "প্রশ্ন অর্ডার",
     href: "/academic/question-order",
-    badge: "পরীক্ষা ২০২৬",
     icon: FileCheck,
-    gradient: "from-[#082f49] via-[#0c4a6e] to-[#075985]",
-    badgeStyle: "bg-sky-400 text-slate-950",
-    iconBg: "bg-sky-400 text-slate-950",
-    borderColor: "border-sky-400/30 hover:border-sky-300/60"
+    iconBg: "bg-sky-50 group-hover:bg-sky-100",
+    iconColor: "text-sky-700",
+    hoverBorder: "hover:border-sky-300",
+  },
+  {
+    id: "reevaluation",
+    label: "পুনঃমূল্যায়ন",
+    action: "reevaluation",
+    icon: FileSearch,
+    iconBg: "bg-rose-50 group-hover:bg-rose-100",
+    iconColor: "text-rose-600",
+    hoverBorder: "hover:border-rose-300",
+    dot: true,
+  },
+  {
+    id: "results",
+    label: "রেজাল্ট",
+    href: "/results?type=student",
+    icon: Award,
+    iconBg: "bg-amber-50 group-hover:bg-amber-100",
+    iconColor: "text-amber-600",
+    hoverBorder: "hover:border-amber-300",
   },
   {
     id: "madrasa",
-    title: "মাদরাসা রেজিস্ট্রেশন",
-    subtitle: "নতুন ইলহাক আবেদন ও অন্তর্ভুক্তি",
+    label: "ইলহাক",
     href: "/register",
-    badge: "ইলহাক ফরম",
     icon: Building2,
-    gradient: "from-[#3d2204] via-[#5c3408] to-[#78350f]",
-    badgeStyle: "bg-amber-300 text-slate-950",
-    iconBg: "bg-amber-300 text-slate-950",
-    borderColor: "border-amber-400/30 hover:border-amber-300/60"
+    iconBg: "bg-orange-50 group-hover:bg-orange-100",
+    iconColor: "text-orange-600",
+    hoverBorder: "hover:border-orange-300",
+  },
+  {
+    id: "track",
+    label: "ট্র্যাকিং",
+    href: "/track",
+    icon: Search,
+    iconBg: "bg-teal-50 group-hover:bg-teal-100",
+    iconColor: "text-teal-700",
+    hoverBorder: "hover:border-teal-300",
   },
   {
     id: "moallem",
-    title: "মুয়াল্লিম রেজিস্ট্রেশন",
-    subtitle: "বাংলা ও আরবী শিক্ষক প্রশিক্ষণ",
+    label: "প্রশিক্ষণ",
     href: "/training/moallem-arabic",
-    badge: "কোর্স ভর্তি",
     icon: GraduationCap,
-    gradient: "from-[#2e1065] via-[#3b0764] to-[#4c1d95]",
-    badgeStyle: "bg-purple-300 text-slate-950",
-    iconBg: "bg-purple-300 text-slate-950",
-    borderColor: "border-purple-400/30 hover:border-purple-300/60"
-  }
+    iconBg: "bg-purple-50 group-hover:bg-purple-100",
+    iconColor: "text-purple-700",
+    hoverBorder: "hover:border-purple-300",
+  },
+  {
+    id: "notices",
+    label: "নোটিশ",
+    href: "/notices",
+    icon: Bell,
+    iconBg: "bg-indigo-50 group-hover:bg-indigo-100",
+    iconColor: "text-indigo-600",
+    hoverBorder: "hover:border-indigo-300",
+  },
 ];
 
 export default function HomeServiceShortcutCards() {
+  const [reevalOpen, setReevalOpen] = useState(false);
+
   return (
-    <div className="grid grid-cols-2 sm:grid-cols-2 xl:grid-cols-4 gap-2.5 sm:gap-3 w-full">
-      {serviceCards.map((card) => {
-        const IconComponent = card.icon;
-        return (
-          <Link
-            key={card.id}
-            href={card.href}
-            className={`group relative overflow-hidden rounded-2xl bg-gradient-to-br ${card.gradient} p-3 sm:p-3.5 text-white shadow-[0_4px_16px_rgba(0,0,0,0.12)] border ${card.borderColor} transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg active:scale-[0.98] flex flex-col justify-between`}
-          >
-            {/* Top decorative glow */}
-            <div className="absolute -right-4 -top-4 w-20 h-20 bg-white/10 rounded-full blur-xl group-hover:scale-125 transition-transform pointer-events-none" />
-
-            <div>
-              {/* Header: Badge & Icon */}
-              <div className="flex items-center justify-between gap-1.5 mb-2">
-                <span className={`text-[9.5px] sm:text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full shadow-2xs ${card.badgeStyle}`}>
-                  {card.badge}
-                </span>
-                <div className={`w-7 h-7 sm:w-8 sm:h-8 rounded-lg ${card.iconBg} flex items-center justify-center shrink-0 shadow-sm group-hover:scale-110 transition-transform`}>
-                  <IconComponent className="w-4 h-4" />
+    <>
+      <div className="bg-white rounded-2xl border border-slate-200/90 shadow-2xs p-2.5 sm:p-3.5 w-full">
+        <div className="grid grid-cols-4 xl:grid-cols-8 gap-2 sm:gap-2.5">
+          {QUICK_SERVICES.map((item) => {
+            const Icon = item.icon;
+            const tileContent = (
+              <>
+                <div
+                  className={`relative w-11 h-11 sm:w-12 sm:h-12 rounded-2xl ${item.iconBg} flex items-center justify-center transition-all duration-200 group-hover:scale-105 shadow-2xs`}
+                >
+                  <Icon className={`w-5 h-5 sm:w-[22px] sm:h-[22px] ${item.iconColor}`} />
+                  {item.dot && (
+                    <span className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-rose-500 ring-2 ring-white" />
+                  )}
                 </div>
-              </div>
+                <span className="text-[11px] sm:text-xs font-bold text-slate-700 group-hover:text-slate-950 text-center leading-tight line-clamp-1 mt-1.5">
+                  {item.label}
+                </span>
+              </>
+            );
 
-              {/* Title & Subtitle */}
-              <h4 className="font-black text-xs sm:text-sm leading-snug text-white group-hover:text-amber-200 transition-colors line-clamp-1">
-                {card.title}
-              </h4>
-              <p className="text-[10.5px] sm:text-[11px] text-white/75 mt-0.5 line-clamp-1">
-                {card.subtitle}
-              </p>
-            </div>
+            const tileClass = `group flex flex-col items-center justify-center py-2 px-1 rounded-xl border border-transparent ${item.hoverBorder} hover:bg-slate-50/80 transition-all duration-150 active:scale-95 cursor-pointer`;
 
-            {/* Bottom link indicator */}
-            <div className="mt-2.5 pt-2 border-t border-white/15 flex items-center justify-between text-[11px] font-bold text-white/90 group-hover:text-white">
-              <span>আবেদন / অর্ডার</span>
-              <ArrowRight className="w-3.5 h-3.5 text-amber-300 group-hover:translate-x-1 transition-transform" />
-            </div>
-          </Link>
-        );
-      })}
-    </div>
+            if (item.action === "reevaluation") {
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setReevalOpen(true)}
+                  className={tileClass}
+                >
+                  {tileContent}
+                </button>
+              );
+            }
+
+            return (
+              <Link key={item.id} href={item.href || "/"} className={tileClass}>
+                {tileContent}
+              </Link>
+            );
+          })}
+        </div>
+      </div>
+
+      <ReevaluationModal isOpen={reevalOpen} onClose={() => setReevalOpen(false)} />
+    </>
   );
 }

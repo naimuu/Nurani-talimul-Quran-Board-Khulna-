@@ -10,6 +10,9 @@ import toast from 'react-hot-toast';
 import { toBanglaDigits } from './BanglaDatePicker';
 import { formatBanglaDateTime, TimelineEvent, cleanAddressNotes } from '@/lib/orderTimeline';
 import { printOrderInvoice } from '@/lib/orderPrint';
+import { isQuestionOrder } from '@/lib/orderClassification';
+
+export { isQuestionOrder };
 
 const toEnglishDigits = (str: string) => {
   const bnToEn: Record<string, string> = { '০': '0', '১': '1', '২': '2', '৩': '3', '৪': '4', '৫': '5', '৬': '6', '৭': '7', '৮': '8', '৯': '9' };
@@ -27,41 +30,6 @@ const cleanNumberInput = (str: string) => {
 };
 
 export type OrderCategory = 'all' | 'stationary' | 'question';
-
-export function isQuestionOrder(sale: Sale | any): boolean {
-  if (!sale) return false;
-  if (sale.orderType === 'QUESTION' || sale.orderType === 'EXAM_QUESTION') return true;
-  
-  const notes = String(sale.notes || '');
-  if (
-    notes.includes('[প্রশ্নের অর্ডার]') ||
-    notes.includes('প্রশ্নপত্র') ||
-    notes.includes('প্রশ্ন অর্ডার') ||
-    notes.includes('প্রশ্নপত্র সেট') ||
-    notes.includes('সেট]')
-  ) {
-    return true;
-  }
-
-  if (Array.isArray(sale.items) && sale.items.length > 0) {
-    const hasQuestion = sale.items.some((item: any) => {
-      const pName = String(item.product?.name || item.name || '').toLowerCase();
-      const pCat = String(item.product?.category || item.category || '').toLowerCase();
-      return (
-        pName.includes('প্রশ্ন') ||
-        pName.includes('প্রশ্নপত্র') ||
-        pCat.includes('question') ||
-        pCat.includes('প্রশ্ন') ||
-        pName.includes('সাময়িক') ||
-        pName.includes('বার্ষিক') ||
-        pName.includes('সেট')
-      );
-    });
-    if (hasQuestion) return true;
-  }
-
-  return false;
-}
 
 export type OrderStep = 'pending' | 'confirmed' | 'packaging' | 'shipped' | 'delivered' | 'cancelled';
 

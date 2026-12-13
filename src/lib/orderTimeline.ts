@@ -46,6 +46,7 @@ export function cleanAddressNotes(notes?: string | null): string {
   if (!notes) return '';
   let cleaned = notes
     .replace(/\[প্রশ্নের অর্ডার\]:[\s\S]*?(?:\|\s*|$)/gi, '')
+    .replace(/\[বই(?:য়ে|য়ে)র অর্ডার\]:?\s*(?:\|\s*)?/gi, '')
     .replace(/\[(?:Tracking|ট্র্যাকিং|Consignment):\s*[^\]]+\]/gi, '')
     .replace(/\[(?:কুরিয়ার নোট|Courier Note):\s*[^\]]+\]/gi, '')
     .replace(/\[পেমেন্ট:[^\]]*\]/gi, '')

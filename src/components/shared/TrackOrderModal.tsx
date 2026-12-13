@@ -9,6 +9,7 @@ import { QRScannerModal } from './QRScannerModal';
 import { generateQRCodeDataUrl, generateBarcodeSVG } from '@/lib/qrHelper';
 import { formatBanglaDateTime, TimelineEvent, cleanAddressNotes, parseQuestionItemsFromNotes } from '@/lib/orderTimeline';
 import { printOrderInvoice, downloadOrderPdf } from '@/lib/orderPrint';
+import { isQuestionOrder } from '@/lib/orderClassification';
 
 function parseTrackingInfo(notes?: string | null, courierName?: string | null) {
   let trackingId = '';
@@ -241,21 +242,7 @@ export function TrackOrderModal({
     await downloadOrderPdf(order, { printBW, mode: 'customer' });
   };
 
-  const isQuestion = Boolean(
-    order?.orderType === 'QUESTION' ||
-    order?.orderType === 'EXAM_QUESTION' ||
-    (order?.notes && (
-      order.notes.includes('[প্রশ্নের অর্ডার]') ||
-      order.notes.includes('প্রশ্নপত্র') ||
-      order.notes.includes('প্রশ্ন অর্ডার') ||
-      order.notes.includes('প্রশ্নপত্র সেট')
-    )) ||
-    (order?.items && order.items.some((i: any) => {
-      const pName = String(i.product?.name || i.name || '').toLowerCase();
-      const pCat = String(i.product?.category || i.category || '').toLowerCase();
-      return pName.includes('প্রশ্ন') || pCat.includes('প্রশ্ন') || pCat.includes('question');
-    }))
-  );
+  const isQuestion = isQuestionOrder(order);
 
   return (
     <>

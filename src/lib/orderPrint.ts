@@ -1,5 +1,6 @@
 import { generateQRCodeDataUrl } from "@/lib/qrHelper";
 import { cleanAddressNotes, parseQuestionItemsFromNotes } from "@/lib/orderTimeline";
+import { isQuestionOrder } from "@/lib/orderClassification";
 
 export interface PrintInvoiceOptions {
   printBW?: boolean;
@@ -67,21 +68,7 @@ export async function generateInvoiceHTML(
     }));
   }
 
-  const isQuestion = Boolean(
-    order.orderType === "QUESTION" ||
-    order.orderType === "EXAM_QUESTION" ||
-    (order.notes && (
-      order.notes.includes("[প্রশ্নের অর্ডার]") ||
-      order.notes.includes("প্রশ্নপত্র") ||
-      order.notes.includes("প্রশ্ন অর্ডার") ||
-      order.notes.includes("প্রশ্নপত্র সেট")
-    )) ||
-    (displayItems && displayItems.some((i: any) => {
-      const pName = String(i.product?.name || i.name || "").toLowerCase();
-      const pCat = String(i.product?.category || i.category || "").toLowerCase();
-      return pName.includes("প্রশ্ন") || pCat.includes("প্রশ্ন") || pCat.includes("question");
-    }))
-  );
+  const isQuestion = isQuestionOrder({ ...order, items: displayItems });
 
   const isCustomer = options.mode === "customer";
 

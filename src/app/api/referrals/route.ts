@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getCommissionSettings, parseReferralInfo } from "@/lib/commissions";
+import { isQuestionOrder } from "@/lib/orderClassification";
 import { cookies } from "next/headers";
 import * as jose from "jose";
 import connectDB from "@/lib/mongodb";
@@ -155,6 +156,16 @@ export async function GET(request: Request) {
         discount: true,
         status: true,
         notes: true,
+        items: {
+          select: {
+            product: {
+              select: {
+                name: true,
+                category: true,
+              },
+            },
+          },
+        },
       },
     });
 
@@ -233,11 +244,9 @@ export async function GET(request: Request) {
       if (!profile.phone && parsed.phone) profile.phone = parsed.phone;
       if (!profile.code && parsed.code) profile.code = parsed.code;
 
-      const orderType: "book" | "question" | "general" = sale.notes?.includes("[প্রশ্নের অর্ডার]")
+      const orderType: "book" | "question" | "general" = isQuestionOrder(sale)
         ? "question"
-        : sale.notes?.includes("[বইয়ের অর্ডার]")
-          ? "book"
-          : "general";
+        : "book";
 
       const orderCommission = parsed.commission > 0
         ? parsed.commission

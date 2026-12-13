@@ -69,14 +69,22 @@ function compareProductsByCode(a: any, b: any): number {
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
-export async function GET() {
+export async function GET(request: Request) {
   try {
+    const { searchParams } = new URL(request.url);
+    const includeAcademicParam = searchParams.get("includeAcademic") === "true";
+    const includeAcademic = includeAcademicParam && (await verifyAdmin());
+
     const products = await (prisma as any).storeProduct.findMany({
       orderBy: { createdAt: "asc" },
     });
 
     const cleanedProducts = products
-      .filter((p: any) => p.visibility !== "archived" && p.visibility !== "academic")
+      .filter((p: any) => {
+        if (p.visibility === "archived") return false;
+        if (!includeAcademic && p.visibility === "academic") return false;
+        return true;
+      })
       .map(cleanStoreProduct)
       .sort(compareProductsByCode);
 

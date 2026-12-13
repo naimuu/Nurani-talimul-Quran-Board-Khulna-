@@ -2,6 +2,9 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import ImageCropper from './ImageCropper';
 import CategoryManagementModal from './CategoryManagementModal';
+import { isQuestionProduct } from '@/lib/orderClassification';
+
+export { isQuestionProduct };
 import { Search, Plus, Download, Edit, Trash2, MoreVertical, X, Package, TrendingUp, Clock, List, Image as ImageIcon, Printer, Scan, Loader2, ChevronLeft, ChevronRight, BookOpen, UploadCloud, Eye, CheckCircle } from 'lucide-react';
 
 type Product = { id: string; name: string; category: string; price: number; stock: number; unit: string; updatedAt: string; imageUrl?: string | null; samplePages?: string[]; barcode?: string | null; className?: string | null; description?: string | null; weight?: number | null; };
@@ -1300,26 +1303,9 @@ function ActionDropdown({ product, allProducts = [], onUpdate }: { product: Prod
   );
 }
 
-export const isQuestionProduct = (p: { name?: string; category?: string } | any): boolean => {
-  if (!p) return false;
-  const cat = String(p.category || '').toLowerCase();
-  const name = String(p.name || '').toLowerCase();
-  return (
-    cat.includes('প্রশ্নপত্র') ||
-    cat.includes('প্রশ্ন') ||
-    cat.includes('question') ||
-    name.includes('প্রশ্নপত্র') ||
-    name.includes('প্রশ্ন') ||
-    name.includes('সাময়িক পরীক্ষা') ||
-    name.includes('বার্ষিক পরীক্ষা') ||
-    name.includes('পরীক্ষা –') ||
-    name.includes('পরীক্ষা -') ||
-    name.includes('প্রশ্নপত্র সেট')
-  );
-};
-
 export default function StockTab({
   storeCategory = 'all',
+  onCategoryChange,
 }: {
   storeCategory?: 'all' | 'stationary' | 'question';
   onCategoryChange?: (cat: 'all' | 'stationary' | 'question') => void;
@@ -1327,6 +1313,7 @@ export default function StockTab({
   const [allProducts, setAllProducts] = useState<Product[]>([]);
   const [allCategories, setAllCategories] = useState<{id:string, name:string, isClassWise?:boolean}[]>([]);
   const [loading, setLoading] = useState(true);
+  const [fetchError, setFetchError] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [filterCategory, setFilterCategory] = useState('');
   const [filterClass, setFilterClass] = useState('');
@@ -1352,15 +1339,30 @@ export default function StockTab({
 
   const fetchProducts = async () => {
     setLoading(true);
+    setFetchError(null);
     try {
-      const res = await fetch(`/api/store/products?t=${Date.now()}`, { cache: 'no-store' });
+      const res = await fetch(`/api/store/products?includeAcademic=true&t=${Date.now()}`, { cache: 'no-store' });
       const data = await res.json();
-      setAllProducts(Array.isArray(data) ? data : []);
-    } catch { setAllProducts([]); }
+      if (!res.ok) {
+        setFetchError(data?.error || 'স্টক লোড করা যায়নি');
+        setAllProducts([]);
+      } else {
+        setAllProducts(Array.isArray(data) ? data : []);
+      }
+    } catch {
+      setFetchError('সার্ভারের সাথে সংযোগ বিচ্ছিন্ন হয়েছে');
+      setAllProducts([]);
+    }
     setLoading(false);
   };
 
   useEffect(() => { fetchProducts(); fetchCategories(); }, []);
+
+  // Reset sub-filters when global storeCategory switches
+  useEffect(() => {
+    setFilterCategory('');
+    setFilterClass('');
+  }, [storeCategory]);
 
   // Filter categories based on storeCategory
   const categories = useMemo(() => {
@@ -1400,16 +1402,21 @@ export default function StockTab({
       const pCodeLower = pCode.toLowerCase();
       const pCodeEn = toEnglishDigits(pCodeLower);
 
+      const pName = String(p.name || '').toLowerCase();
+      const pCatStr = String(p.category || '');
+      const pCatLower = pCatStr.toLowerCase();
+      const pIdLower = String(p.id || '').toLowerCase();
+
       const matchesSearch =
         !qLower ||
-        p.name.toLowerCase().includes(qLower) ||
+        pName.includes(qLower) ||
         pCodeLower.includes(qLower) ||
         pCodeEn.includes(qEn) ||
-        p.category.toLowerCase().includes(qLower) ||
-        p.id.toLowerCase().includes(qLower);
+        pCatLower.includes(qLower) ||
+        pIdLower.includes(qLower);
 
-      const pCats = (p.category || '').split(',').map(s => s.trim()).filter(Boolean);
-      const matchesCat = filterCategory === '' || pCats.includes(filterCategory) || p.category.includes(filterCategory);
+      const pCats = pCatStr.split(',').map(s => s.trim()).filter(Boolean);
+      const matchesCat = filterCategory === '' || pCats.includes(filterCategory) || pCatStr.includes(filterCategory);
       const matchesClass = filterClass === '' || p.className === filterClass;
 
       return matchesSearch && matchesCat && matchesClass;
@@ -1581,8 +1588,34 @@ export default function StockTab({
                 <tr>
                   <td colSpan={8} className="px-6 py-16 text-center">
                     <Package className="w-10 h-10 text-slate-300 mx-auto mb-3" />
-                    <p className="text-slate-400">কোনো পণ্য পাওয়া যায়নি।</p>
-                    <button onClick={() => setShowModal(true)} className="mt-3 text-sm text-blue-600 hover:underline">+ নতুন পণ্য যোগ করুন</button>
+                    <p className="text-slate-600 font-semibold">
+                      {fetchError
+                        ? fetchError
+                        : storeCategory === 'question' && allProducts.length > 0
+                          ? 'বর্তমানে উপরের "প্রশ্নপত্র" ফিল্টার চালু থাকায় বইগুলো লুকানো আছে।'
+                          : 'কোনো পণ্য পাওয়া যায়নি।'}
+                    </p>
+                    <div className="mt-3 flex items-center justify-center gap-3 flex-wrap">
+                      {fetchError && (
+                        <button onClick={fetchProducts} className="px-3.5 py-1.5 rounded-lg bg-blue-600 text-white text-xs font-bold hover:bg-blue-700 cursor-pointer">
+                          পুনরায় চেষ্টা করুন
+                        </button>
+                      )}
+                      {(storeCategory !== 'all' || filterCategory || filterClass || searchTerm) && (
+                        <button
+                          onClick={() => {
+                            setSearchTerm('');
+                            setFilterCategory('');
+                            setFilterClass('');
+                            onCategoryChange?.('all');
+                          }}
+                          className="px-3.5 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700 cursor-pointer"
+                        >
+                          সকল বই ও পণ্য দেখুন
+                        </button>
+                      )}
+                      <button onClick={() => setShowModal(true)} className="text-sm text-blue-600 hover:underline cursor-pointer">+ নতুন পণ্য যোগ করুন</button>
+                    </div>
                   </td>
                 </tr>
               ) : sortedFiltered.map(product => {
@@ -1649,10 +1682,36 @@ export default function StockTab({
           {loading ? (
             <div className="p-8 text-center text-slate-400">লোড হচ্ছে...</div>
           ) : filtered.length === 0 ? (
-            <div className="p-12 text-center bg-white border border-slate-200 rounded-xl">
+            <div className="p-10 text-center bg-white border border-slate-200 rounded-xl">
               <Package className="w-10 h-10 text-slate-300 mx-auto mb-3" />
-              <p className="text-slate-400">কোনো পণ্য পাওয়া যায়নি।</p>
-              <button onClick={() => setShowModal(true)} className="mt-3 text-sm text-blue-600 hover:underline">+ নতুন পণ্য যোগ করুন</button>
+              <p className="text-slate-600 text-sm font-semibold">
+                {fetchError
+                  ? fetchError
+                  : storeCategory === 'question' && allProducts.length > 0
+                    ? 'উপরে "প্রশ্নপত্র" ফিল্টার চালু থাকায় বইগুলো লুকানো আছে।'
+                    : 'কোনো পণ্য পাওয়া যায়নি।'}
+              </p>
+              <div className="mt-3 flex flex-col items-center gap-2">
+                {fetchError && (
+                  <button onClick={fetchProducts} className="px-4 py-1.5 rounded-lg bg-blue-600 text-white text-xs font-bold">
+                    পুনরায় চেষ্টা করুন
+                  </button>
+                )}
+                {(storeCategory !== 'all' || filterCategory || filterClass || searchTerm) && (
+                  <button
+                    onClick={() => {
+                      setSearchTerm('');
+                      setFilterCategory('');
+                      setFilterClass('');
+                      onCategoryChange?.('all');
+                    }}
+                    className="px-4 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold"
+                  >
+                    সকল বই ও পণ্য দেখুন
+                  </button>
+                )}
+                <button onClick={() => setShowModal(true)} className="text-sm text-blue-600 hover:underline">+ নতুন পণ্য যোগ করুন</button>
+              </div>
             </div>
           ) : sortedFiltered.map(product => {
             const status = stockStatus(product.stock);

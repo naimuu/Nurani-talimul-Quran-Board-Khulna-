@@ -129,7 +129,7 @@ export default function HeroSlider({ isMadrasa = false }: { isMadrasa?: boolean 
   return (
     <>
       <div
-        className="relative w-full overflow-hidden bg-slate-950 min-h-[170px] sm:min-h-[190px] md:min-h-[220px] lg:min-h-[240px] flex items-center justify-center select-none"
+        className="relative w-full overflow-hidden bg-slate-950 min-h-[145px] sm:min-h-[175px] md:min-h-[200px] lg:min-h-[220px] flex items-center justify-center select-none"
         onMouseEnter={() => setIsHovered(true)}
         onMouseLeave={() => setIsHovered(false)}
       >

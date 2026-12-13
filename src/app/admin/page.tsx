@@ -17,7 +17,8 @@ import ExamQuestionManagementView from "@/components/admin/ExamQuestionManagemen
 import MuallimManagementView from "@/components/admin/MuallimManagementView";
 import EditUserModal from "@/components/admin/EditUserModal";
 import AdminInspectionView from "@/components/admin/AdminInspectionView";
-import { FileCheck } from "lucide-react";
+import ReevaluationManagementView from "@/components/admin/ReevaluationManagementView";
+import { FileCheck, FileSearch } from "lucide-react";
 
 type UserType = {
   _id: string;
@@ -2940,6 +2941,7 @@ function AdminDashboardContent() {
             { id: "dashboard", icon: LayoutDashboard, label: "ড্যাশবোর্ড" },
             { id: "inspection", icon: FileCheck, label: "মাদরাসা পরিদর্শন" },
             { id: "exams", icon: FileCheck, label: "পরীক্ষা ও প্রশ্নপত্র" },
+            { id: "reevaluation", icon: FileSearch, label: "পুনঃমূল্যায়ন" },
             { id: "batches", icon: GraduationCap, label: "প্রশিক্ষণ ব্যাচ" },
             { id: "muallim", icon: UserCheck, label: "মুয়াল্লিম পরিচালনা" },
             { id: "store", icon: ShoppingBag, label: "স্টোর পরিচালনা" },
@@ -2986,6 +2988,7 @@ function AdminDashboardContent() {
             { id: "madrasas", icon: Building2, label: "মাদরাসা" },
             { id: "inspection", icon: FileCheck, label: "পরিদর্শন" },
             { id: "exams", icon: FileCheck, label: "পরীক্ষা" },
+            { id: "reevaluation", icon: FileSearch, label: "পুনঃমূল্যায়ন" },
             { id: "batches", icon: GraduationCap, label: "ব্যাচ" },
             { id: "muallim", icon: UserCheck, label: "মুয়াল্লিম" },
             { id: "store", icon: ShoppingBag, label: "স্টোর" },
@@ -3036,6 +3039,7 @@ function AdminDashboardContent() {
         {activeTab === "locations" && renderLocationManagement()}
         {activeTab === "applications" && renderApplicationManagement()}
         {activeTab === "exams" && <ExamQuestionManagementView />}
+        {activeTab === "reevaluation" && <ReevaluationManagementView />}
         {activeTab === "batches" && <BatchManagementView />}
         {activeTab === "muallim" && <MuallimManagementView />}
         {activeTab === "store" && renderStoreManagement()}

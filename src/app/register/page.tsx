@@ -4,6 +4,12 @@ import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Info, Building2, MapPin, Users, Phone, Mail, Calendar, CheckCircle2, X } from "lucide-react";
 import SearchableSelect from "@/components/ui/SearchableSelect";
+import {
+  sanitizeBdMobileInput,
+  getBdMobileValidationError,
+  isValidBdMobile,
+  BD_MOBILE_HINT,
+} from "@/lib/phoneValidation";
 
 type Location = {
   _id: string;
@@ -82,7 +88,8 @@ export default function RegisterMadrasaPage() {
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target;
-    setFormData(prev => ({ ...prev, [name]: value }));
+    const finalValue = name === "phone1" || name === "phone2" ? sanitizeBdMobileInput(value) : value;
+    setFormData(prev => ({ ...prev, [name]: finalValue }));
   };
 
   useEffect(() => {
@@ -155,12 +162,25 @@ export default function RegisterMadrasaPage() {
 
   const handleTeacherChange = (index: number, field: string, value: string) => {
     const updatedTeachers = [...teachers];
-    updatedTeachers[index] = { ...updatedTeachers[index], [field]: value };
+    const finalValue = field === "phone" ? sanitizeBdMobileInput(value) : value;
+    updatedTeachers[index] = { ...updatedTeachers[index], [field]: finalValue };
     setTeachers(updatedTeachers);
   };
 
   const handleFormSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    const phone1Err = getBdMobileValidationError(formData.phone1);
+    if (phone1Err) {
+      alert(phone1Err);
+      return;
+    }
+    if (formData.phone2.trim()) {
+      const phone2Err = getBdMobileValidationError(formData.phone2);
+      if (phone2Err) {
+        alert(`ফোন নম্বর-২: ${phone2Err}`);
+        return;
+      }
+    }
     setSubmitStatus('submitting');
     
     try {
@@ -540,13 +560,17 @@ export default function RegisterMadrasaPage() {
                 <div className="grid grid-cols-2 gap-4">
                   <div>
                     <label className="block text-sm font-semibold text-slate-700 mb-2 flex items-center"><Phone className="w-4 h-4 mr-1 text-slate-400"/> ব্যক্তির ফোন নম্বর <span className="text-red-500 ml-1">*</span></label>
-                    <input type="text" name="phone1" value={formData.phone1} onChange={handleInputChange} className="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all bg-slate-50" required />
-                    <p className="text-xs text-slate-500 mt-1">এসএমএস এবং ওটিপি এই নম্বরে যাবে।</p>
+                    <input type="tel" inputMode="numeric" maxLength={11} pattern="01[0-9]{9}" lang="en" dir="ltr" placeholder="01XXXXXXXXX" name="phone1" value={formData.phone1} onChange={handleInputChange} className={`w-full px-4 py-2.5 rounded-xl border font-mono transition-all bg-slate-50 ${formData.phone1 && !isValidBdMobile(formData.phone1) ? "border-red-400 focus:ring-2 focus:ring-red-200 focus:border-red-500" : "border-slate-300 focus:ring-2 focus:ring-primary/50 focus:border-primary"}`} required />
+                    <p className={`text-xs mt-1 ${formData.phone1 && !isValidBdMobile(formData.phone1) ? "text-red-600 font-semibold" : "text-slate-500"}`}>
+                      {formData.phone1 && !isValidBdMobile(formData.phone1) ? getBdMobileValidationError(formData.phone1) : BD_MOBILE_HINT}
+                    </p>
                   </div>
                   <div>
                     <label className="block text-sm font-semibold text-slate-700 mb-2 flex items-center"><Phone className="w-4 h-4 mr-1 text-slate-400"/> ব্যক্তির ফোন নম্বর-২</label>
-                    <input type="text" name="phone2" value={formData.phone2} onChange={handleInputChange} className="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all bg-slate-50" />
-                    <p className="text-xs text-slate-500 mt-1">একাধিক নম্বর কমা দিয়ে যুক্ত করুন</p>
+                    <input type="tel" inputMode="numeric" maxLength={11} pattern="01[0-9]{9}" lang="en" dir="ltr" placeholder="01XXXXXXXXX" name="phone2" value={formData.phone2} onChange={handleInputChange} className={`w-full px-4 py-2.5 rounded-xl border font-mono transition-all bg-slate-50 ${formData.phone2 && !isValidBdMobile(formData.phone2) ? "border-red-400 focus:ring-2 focus:ring-red-200 focus:border-red-500" : "border-slate-300 focus:ring-2 focus:ring-primary/50 focus:border-primary"}`} />
+                    <p className={`text-xs mt-1 ${formData.phone2 && !isValidBdMobile(formData.phone2) ? "text-red-600 font-semibold" : "text-slate-500"}`}>
+                      {formData.phone2 && !isValidBdMobile(formData.phone2) ? getBdMobileValidationError(formData.phone2) : BD_MOBILE_HINT}
+                    </p>
                   </div>
                 </div>
 
@@ -670,11 +694,16 @@ export default function RegisterMadrasaPage() {
                         </td>
                         <td className="py-3 px-4">
                           <input 
-                            type="text" 
+                            type="tel" 
+                            inputMode="numeric"
+                            maxLength={11}
+                            pattern="01[0-9]{9}"
+                            lang="en"
+                            dir="ltr"
                             value={teacher.phone}
                             onChange={(e) => handleTeacherChange(idx, 'phone', e.target.value)}
-                            className="w-full px-3 py-2 rounded-lg border border-slate-200 focus:border-primary focus:ring-1 focus:ring-primary outline-none" 
-                            placeholder="ফোন নম্বর"
+                            className="w-full px-3 py-2 rounded-lg border border-slate-200 focus:border-primary focus:ring-1 focus:ring-primary outline-none font-mono" 
+                            placeholder="01XXXXXXXXX"
                           />
                         </td>
                         <td className="py-3">

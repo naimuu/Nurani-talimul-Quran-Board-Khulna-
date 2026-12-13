@@ -2,6 +2,12 @@
 
 import React, { useState, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
+import {
+  sanitizeBdMobileInput,
+  getBdMobileValidationError,
+  isValidBdMobile,
+  BD_MOBILE_HINT,
+} from "@/lib/phoneValidation";
 import { motion, AnimatePresence } from "framer-motion";
 import { 
   GraduationCap, 
@@ -268,9 +274,24 @@ export default function AdmissionModal({
       setErrorMsg("অনুগ্রহ করে পিতার নাম লিখুন");
       return;
     }
-    if (!formData.phone.trim()) {
-      setErrorMsg("অনুগ্রহ করে মোবাইল নম্বর লিখুন");
+    const phoneErr = getBdMobileValidationError(formData.phone);
+    if (phoneErr) {
+      setErrorMsg(phoneErr);
       return;
+    }
+    if (formData.emergencyPhone.trim()) {
+      const emErr = getBdMobileValidationError(formData.emergencyPhone);
+      if (emErr) {
+        setErrorMsg(`অভিভাবকের মোবাইল নম্বর: ${emErr}`);
+        return;
+      }
+    }
+    if (formData.paymentPhone.trim()) {
+      const payErr = getBdMobileValidationError(formData.paymentPhone);
+      if (payErr) {
+        setErrorMsg(`পেমেন্ট প্রেরক নম্বর: ${payErr}`);
+        return;
+      }
     }
     if (!selectedBatch) {
       setErrorMsg("অনুগ্রহ করে একটি ব্যাচ নির্বাচন করুন");
@@ -576,12 +597,20 @@ export default function AdmissionModal({
                     </label>
                     <input
                       type="tel"
+                      inputMode="numeric"
+                      maxLength={11}
+                      pattern="01[0-9]{9}"
+                      lang="en"
+                      dir="ltr"
                       required
-                      placeholder="017xxxxxxxx"
+                      placeholder="01XXXXXXXXX"
                       value={formData.phone}
-                      onChange={e => setFormData({ ...formData, phone: e.target.value })}
-                      className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 bg-white font-medium"
+                      onChange={e => setFormData({ ...formData, phone: sanitizeBdMobileInput(e.target.value) })}
+                      className={`w-full px-3.5 py-2.5 text-sm rounded-xl border bg-white font-medium font-mono focus:outline-none ${formData.phone && !isValidBdMobile(formData.phone) ? "border-red-400 focus:border-red-500 focus:ring-2 focus:ring-red-200" : "border-slate-200 focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20"}`}
                     />
+                    <p className={`text-[10.5px] mt-1 ${formData.phone && !isValidBdMobile(formData.phone) ? "text-red-600 font-semibold" : "text-slate-400"}`}>
+                      {formData.phone && !isValidBdMobile(formData.phone) ? getBdMobileValidationError(formData.phone) : BD_MOBILE_HINT}
+                    </p>
                   </div>
 
                   <div>
@@ -590,10 +619,15 @@ export default function AdmissionModal({
                     </label>
                     <input
                       type="tel"
-                      placeholder="018xxxxxxxx"
+                      inputMode="numeric"
+                      maxLength={11}
+                      pattern="01[0-9]{9}"
+                      lang="en"
+                      dir="ltr"
+                      placeholder="01XXXXXXXXX"
                       value={formData.emergencyPhone}
-                      onChange={e => setFormData({ ...formData, emergencyPhone: e.target.value })}
-                      className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 bg-white font-medium"
+                      onChange={e => setFormData({ ...formData, emergencyPhone: sanitizeBdMobileInput(e.target.value) })}
+                      className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 bg-white font-medium font-mono"
                     />
                   </div>
 
@@ -784,10 +818,15 @@ export default function AdmissionModal({
                           </label>
                           <input
                             type="tel"
-                            placeholder={config.phonePlaceholder}
+                            inputMode="numeric"
+                            maxLength={11}
+                            pattern="01[0-9]{9}"
+                            lang="en"
+                            dir="ltr"
+                            placeholder="01XXXXXXXXX"
                             value={formData.paymentPhone}
-                            onChange={e => setFormData({ ...formData, paymentPhone: e.target.value })}
-                            className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 bg-white focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 font-medium"
+                            onChange={e => setFormData({ ...formData, paymentPhone: sanitizeBdMobileInput(e.target.value) })}
+                            className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 bg-white focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 font-medium font-mono"
                           />
                         </div>
                       </div>

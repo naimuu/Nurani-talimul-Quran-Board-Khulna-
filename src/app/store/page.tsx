@@ -13,6 +13,13 @@ import DynamicPaymentSelector, {
   getPaymentMethodUniqueKey,
   resolveSelectedPaymentMethod,
 } from "@/components/shared/DynamicPaymentSelector";
+import {
+  sanitizeBdMobileInput,
+  getBdMobileValidationError,
+  isValidBdMobile,
+  BD_MOBILE_HINT,
+} from "@/lib/phoneValidation";
+import { isQuestionProduct } from "@/lib/orderClassification";
 
 type Product = {
   id: string; name: string; category: string; price: number;
@@ -104,12 +111,6 @@ function ProductImage({
       <Package className={iconClassName} />
     </div>
   );
-}
-
-function isQuestionProduct(item: { name?: string; category?: string }): boolean {
-  const cat = (item.category || "").trim().toLowerCase();
-  const name = (item.name || "").trim().toLowerCase();
-  return cat.includes("প্রশ্ন") || name.includes("প্রশ্ন") || cat.includes("question") || name.includes("question");
 }
 
 interface ProductColorTheme {
@@ -1557,8 +1558,11 @@ function OrderFormModal({ onClose, initialState, total, cart, onSuccess, current
           autoFilled.ownerName = true;
         }
         if (data.contactNo?.trim()) {
-          setContactNo(data.contactNo.trim());
-          autoFilled.contactNo = true;
+          const cleanContact = sanitizeBdMobileInput(data.contactNo.trim());
+          setContactNo(cleanContact);
+          if (isValidBdMobile(cleanContact)) {
+            autoFilled.contactNo = true;
+          }
         }
         if (data.email?.trim()) {
           setCustomerEmail(data.email.trim());
@@ -1641,8 +1645,9 @@ function OrderFormModal({ onClose, initialState, total, cart, onSuccess, current
       modalBodyRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
       return;
     }
-    if (!contactNo.trim()) {
-      setErrorMsg("অনুগ্রহ করে যোগাযোগ নম্বর (মোবাইল) লিখুন।");
+    const phoneErr = getBdMobileValidationError(contactNo);
+    if (phoneErr) {
+      setErrorMsg(phoneErr);
       modalBodyRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
       return;
     }
@@ -1675,6 +1680,10 @@ function OrderFormModal({ onClose, initialState, total, cart, onSuccess, current
       }
       if (paymentOption === 'pay_now') {
         if (!senderNumber.trim()) throw new Error("যে নম্বর বা অ্যাকাউন্ট থেকে টাকা পাঠিয়েছেন তা লিখুন");
+        if (selectedPaymentTab === 'mobile') {
+          const senderErr = getBdMobileValidationError(senderNumber);
+          if (senderErr) throw new Error(`প্রেরক মোবাইল নম্বর: ${senderErr}`);
+        }
         if (!trxId.trim()) throw new Error("ট্রানজেকশন আইডি (TrxID) প্রদান করুন");
       }
       if (paymentOption === 'money_receipt') {
@@ -1682,6 +1691,10 @@ function OrderFormModal({ onClose, initialState, total, cart, onSuccess, current
         if (receiptVerifyStatus !== 'valid') throw new Error("অর্ডার দেওয়ার আগে মানি রিসিট যাচাই করুন");
         if (isPartialReceipt) {
           if (!remainingSenderNumber.trim()) throw new Error("বাকি টাকার প্রেরক নম্বর বা অ্যাকাউন্ট লিখুন");
+          if (selectedPaymentTab === 'mobile') {
+            const remSenderErr = getBdMobileValidationError(remainingSenderNumber);
+            if (remSenderErr) throw new Error(`বাকি টাকার প্রেরক নম্বর: ${remSenderErr}`);
+          }
           if (!remainingTrxId.trim()) throw new Error("বাকি টাকার জন্য TrxID প্রদান করুন");
         }
       }
@@ -1736,7 +1749,8 @@ function OrderFormModal({ onClose, initialState, total, cart, onSuccess, current
           password: customerPassword.trim() || undefined,
           instituteId: instituteName,
           items,
-          notes: `${effectiveAddress}${deliveryNote}${ilhakText}${referralNote}${courierNote}${paymentFeeNote}`,
+          orderType: "BOOK",
+          notes: `[বইয়ের অর্ডার] | ${effectiveAddress}${deliveryNote}${ilhakText}${referralNote}${courierNote}${paymentFeeNote}`,
           paymentOption,
           paymentProvider: paymentOption === "pay_later" ? "বকেয়া (পরে পরিশোধ)" : effectiveMethodName,
           paymentMethod: paymentOption === "pay_later" ? "বকেয়া (পরে পরিশোধ)" : effectiveMethodName,
@@ -1878,27 +1892,39 @@ function OrderFormModal({ onClose, initialState, total, cart, onSuccess, current
                     </div>
                     <input
                       type="tel"
+                      inputMode="numeric"
+                      maxLength={11}
+                      pattern="01[0-9]{9}"
+                      lang="en"
+                      dir="ltr"
                       value={contactNo}
                       onChange={(e) => {
-                        const val = e.target.value;
+                        const val = sanitizeBdMobileInput(e.target.value);
                         setContactNo(val);
-                        if (!referralAgentCode && val.replace(/\D/g, '').length >= 10) {
+                        if (!referralAgentCode && val.length === 11) {
                           lookupReferralAgent(val);
                         }
                       }}
                       onBlur={() => {
-                        if (!referralAgentCode && contactNo.replace(/\D/g, '').length >= 10) {
+                        if (!referralAgentCode && contactNo.length === 11) {
                           lookupReferralAgent(contactNo);
                         }
                       }}
                       readOnly={!!autoFilledFields.contactNo}
                       disabled={!!autoFilledFields.contactNo}
                       placeholder="01XXXXXXXXX"
-                      className={`w-full px-3 py-2 rounded-xl border transition-all text-sm ${autoFilledFields.contactNo
+                      className={`w-full px-3 py-2 rounded-xl border transition-all text-sm font-mono ${autoFilledFields.contactNo
                           ? 'bg-slate-100/90 text-slate-700 border-slate-200 cursor-not-allowed select-none font-medium'
-                          : 'bg-slate-50 focus:bg-white border-slate-200 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary'
+                          : contactNo && !isValidBdMobile(contactNo)
+                            ? 'bg-red-50/40 focus:bg-white border-red-300 focus:outline-none focus:ring-2 focus:ring-red-200 focus:border-red-500'
+                            : 'bg-slate-50 focus:bg-white border-slate-200 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary'
                         }`}
                     />
+                    {!autoFilledFields.contactNo && (
+                      <p className={`text-[10.5px] mt-1 ${contactNo && !isValidBdMobile(contactNo) ? "text-red-600 font-semibold" : "text-slate-400"}`}>
+                        {contactNo && !isValidBdMobile(contactNo) ? getBdMobileValidationError(contactNo) : BD_MOBILE_HINT}
+                      </p>
+                    )}
                   </div>
                   <div>
                     <div className="flex justify-between items-center mb-1">
@@ -2224,11 +2250,22 @@ function OrderFormModal({ onClose, initialState, total, cart, onSuccess, current
                           প্রেরক নম্বর / A/C <span className="text-red-500">*</span>
                         </label>
                         <input
-                          type="text"
+                          type={selectedPaymentTab === "mobile" ? "tel" : "text"}
+                          inputMode={selectedPaymentTab === "mobile" ? "numeric" : "text"}
+                          maxLength={selectedPaymentTab === "mobile" ? 11 : undefined}
+                          pattern={selectedPaymentTab === "mobile" ? "01[0-9]{9}" : undefined}
+                          lang="en"
+                          dir="ltr"
                           value={senderNumber}
-                          onChange={(e) => setSenderNumber(e.target.value)}
-                          placeholder="যে নম্বর বা হিসাব থেকে টাকা পাঠিয়েছেন"
-                          className="w-full px-3 py-2 rounded-lg border border-slate-200 focus:outline-none focus:border-emerald-700 text-xs font-semibold"
+                          onChange={(e) =>
+                            setSenderNumber(
+                              selectedPaymentTab === "mobile"
+                                ? sanitizeBdMobileInput(e.target.value)
+                                : e.target.value.replace(/[^\x20-\x7E]/g, "")
+                            )
+                          }
+                          placeholder={selectedPaymentTab === "mobile" ? "01XXXXXXXXX (ইংরেজিতে ১১ ডিজিট)" : "যে হিসাব থেকে টাকা পাঠিয়েছেন"}
+                          className="w-full px-3 py-2 rounded-lg border border-slate-200 focus:outline-none focus:border-emerald-700 text-xs font-semibold font-mono"
                         />
                       </div>
                       <div>
@@ -2335,11 +2372,22 @@ function OrderFormModal({ onClose, initialState, total, cart, onSuccess, current
 
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                             <input
-                              type="text"
+                              type={selectedPaymentTab === "mobile" ? "tel" : "text"}
+                              inputMode={selectedPaymentTab === "mobile" ? "numeric" : "text"}
+                              maxLength={selectedPaymentTab === "mobile" ? 11 : undefined}
+                              pattern={selectedPaymentTab === "mobile" ? "01[0-9]{9}" : undefined}
+                              lang="en"
+                              dir="ltr"
                               value={remainingSenderNumber}
-                              onChange={(e) => setRemainingSenderNumber(e.target.value)}
-                              placeholder="প্রেরক নম্বর / অ্যাকাউন্ট *"
-                              className="w-full px-3 py-2 rounded-lg border border-slate-200 focus:outline-none focus:border-emerald-700 text-xs font-semibold"
+                              onChange={(e) =>
+                                setRemainingSenderNumber(
+                                  selectedPaymentTab === "mobile"
+                                    ? sanitizeBdMobileInput(e.target.value)
+                                    : e.target.value.replace(/[^\x20-\x7E]/g, "")
+                                )
+                              }
+                              placeholder={selectedPaymentTab === "mobile" ? "01XXXXXXXXX (ইংরেজিতে ১১ ডিজিট) *" : "প্রেরক নম্বর / অ্যাকাউন্ট *"}
+                              className="w-full px-3 py-2 rounded-lg border border-slate-200 focus:outline-none focus:border-emerald-700 text-xs font-semibold font-mono"
                             />
                             <input
                               type="text"
