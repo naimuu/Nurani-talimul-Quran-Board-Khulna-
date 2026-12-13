@@ -10,6 +10,7 @@ import { generateQRCodeDataUrl, generateBarcodeSVG } from '@/lib/qrHelper';
 import { formatBanglaDateTime, TimelineEvent, cleanAddressNotes, parseQuestionItemsFromNotes } from '@/lib/orderTimeline';
 import { printOrderInvoice, downloadOrderPdf } from '@/lib/orderPrint';
 import { isQuestionOrder } from '@/lib/orderClassification';
+import { fetchBoardSettings } from '@/lib/settingsClient';
 
 function parseTrackingInfo(notes?: string | null, courierName?: string | null) {
   let trackingId = '';
@@ -79,8 +80,9 @@ export function TrackOrderModal({
   const [confirmSuccessMsg, setConfirmSuccessMsg] = useState('');
 
   useEffect(() => {
-    fetch("/api/settings").then(r => r.json()).then(setBoardSettings).catch(() => {});
-  }, []);
+    if (!isOpen) return;
+    fetchBoardSettings().then((data) => { if (data) setBoardSettings(data); }).catch(() => {});
+  }, [isOpen]);
 
   useEffect(() => {
     if (isOpen) {

@@ -45,7 +45,7 @@ export interface ReevaluationRequestItem {
   updatedAt: string;
 }
 
-export const DEFAULT_REEVALUATION_CONFIG: ReevaluationConfig = {
+const DEFAULT_REEVALUATION_CONFIG: ReevaluationConfig = {
   feePerSubject: 100,
   classes: [
     {

@@ -2,6 +2,7 @@
 import Link from 'next/link';
 import { useState, useEffect, useRef } from 'react';
 import { usePathname, useSearchParams } from 'next/navigation';
+import { fetchBoardSettings } from '@/lib/settingsClient';
 import {
   Menu,
   X,
@@ -182,9 +183,8 @@ export default function Navbar({ user, initialSettings }: { user?: UserPayload, 
       setCurrentDate("");
     }
 
-    // Fetch Board Settings for dynamic Logo & Address
-    fetch("/api/settings")
-      .then((r) => r.json())
+    // Fetch Board Settings for dynamic Logo & Address (deduplicated)
+    fetchBoardSettings()
       .then((data) => {
         if (data && !data.error) {
           setSettings(data);

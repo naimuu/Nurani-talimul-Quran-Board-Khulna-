@@ -1,6 +1,5 @@
 import HeroSlider from "@/components/home/HeroSlider";
 import NoticeBoard from "@/components/home/NoticeBoard";
-import HomeSidebarTOC from "@/components/home/HomeSidebarTOC";
 import AboutBoard from "@/components/home/AboutBoard";
 import TrainingSchedule from "@/components/home/TrainingSchedule";
 import HomeServiceShortcutCards from "@/components/home/HomeServiceShortcutCards";
@@ -70,53 +69,36 @@ export default async function Home() {
 
 
 
-        {/* Middle Section: 
-            - Desktop (lg+): 3-Column Layout [Plain List TOC Left (Sticky)] + [Training Middle (Expanded)] + [Plain List Notice Right (Sticky)]
-            - Mobile (< lg): Top Scrollable Quick Bar + Training Cards
-        */}
-        <section className="w-full max-w-[1850px] mx-auto px-2.5 sm:px-4 md:px-6 lg:px-8 py-3 md:py-4">
-          {/* Desktop 3-Column Layout */}
-          <div className="hidden lg:flex flex-row gap-3.5 sm:gap-4 lg:gap-4 xl:gap-5 items-start justify-between">
-            {/* Left Column: Plain List Sidebar */}
-            <div className="w-auto shrink-0 sticky top-[76px] self-start">
-              <HomeSidebarTOC />
-            </div>
-
-            {/* Middle Column: 4 Service Shortcuts + Training Cards */}
-            <div className="flex-1 min-w-0 space-y-3.5 sm:space-y-4">
+        {/* Middle Section: Single Responsive Tree (prevents double-mounting components & duplicate API calls) */}
+        <section className="w-full max-w-[1440px] mx-auto px-3 sm:px-5 lg:px-8 py-4 md:py-5">
+          <div className="flex flex-col lg:flex-row gap-3 lg:gap-5 items-start">
+            {/* Main Column: Quick Services Dock -> Mobile Notice Bar -> Training Cards */}
+            <div className="flex-1 min-w-0 w-full space-y-3 lg:space-y-4">
               <HomeServiceShortcutCards />
+
+              {/* Mobile-only Notice Bar */}
+              <div className="lg:hidden">
+                <HomeMobileNavModals notices={notices} />
+              </div>
+
               <TrainingSchedule />
             </div>
 
-            {/* Right Column: Plain List Notice Board */}
-            <div className="w-auto shrink-0 sticky top-[76px] self-start">
+            {/* Desktop-only Right Sticky Notice Board */}
+            <div className="hidden lg:block w-[290px] xl:w-[310px] shrink-0 sticky top-[76px] self-start">
               <NoticeBoard notices={notices} />
             </div>
-          </div>
-
-          {/* Mobile App-Like Optimized Layout */}
-          <div className="flex lg:hidden flex-col gap-3">
-            {/* 1. Primary App-Style Quick Services Grid (immediately above the fold) */}
-            <HomeServiceShortcutCards />
-
-            {/* 2. Quick Utility Bar: Important Links & Notice Board */}
-            <HomeMobileNavModals notices={notices} />
-
-            {/* 3. Training Schedule */}
-            <TrainingSchedule />
           </div>
         </section>
 
         {/* Bottom Section: Board Introduction & Responsible Person Messages */}
-        <section className="w-full px-2.5 sm:px-4 md:px-6 lg:px-8 py-3 md:py-4">
-          <div className="max-w-[1780px] mx-auto">
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-5 items-stretch">
-              <div className="flex flex-col">
-                <AboutBoard />
-              </div>
-              <div className="flex flex-col">
-                <AuthorMessages />
-              </div>
+        <section className="w-full max-w-[1440px] mx-auto px-3 sm:px-5 lg:px-8 py-3 md:py-4">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-5 items-stretch">
+            <div className="flex flex-col">
+              <AboutBoard />
+            </div>
+            <div className="flex flex-col">
+              <AuthorMessages />
             </div>
           </div>
         </section>

@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
+import { fetchBoardSettings } from "@/lib/settingsClient";
 
 interface Settings {
   coverUrl?: string;
@@ -13,9 +14,8 @@ function useSettings() {
   const [settings, setSettings] = useState<Settings | null>(null);
 
   useEffect(() => {
-    fetch("/api/settings")
-      .then((r) => r.json())
-      .then(setSettings)
+    fetchBoardSettings()
+      .then((data) => { if (data) setSettings(data); })
       .catch(() => {});
 
     const handler = (e: Event) => {

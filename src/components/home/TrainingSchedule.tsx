@@ -1,15 +1,15 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
-import { 
-  MapPin, 
-  Calendar, 
-  Phone, 
-  GraduationCap, 
-  ArrowRight, 
-  ChevronLeft, 
-  ChevronRight, 
-  Sparkles 
+import { useState, useEffect } from "react";
+import {
+  MapPin,
+  Calendar,
+  Phone,
+  GraduationCap,
+  ArrowRight,
+  ChevronLeft,
+  ChevronRight,
+  Clock,
 } from "lucide-react";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
@@ -43,7 +43,7 @@ const fallbackBanglaBatches: BatchData[] = [
     subtitle: "৩০ দিন ব্যাপী বিশেষ শিক্ষক প্রশিক্ষণ কোর্স",
     badge: "বাংলা",
     durationDays: "৩০",
-    durationText: "দিন মেয়াদী প্রশিক্ষণ",
+    durationText: "দিন",
     price: "৳ ৫,৫০০",
     location: "খুলনা বিভাগীয় কার্যালয় ও জেলা কেন্দ্র",
     date: "চলমান / নতুন সেশন",
@@ -51,8 +51,8 @@ const fallbackBanglaBatches: BatchData[] = [
     phone: "01966-935832, 01988-977209",
     link: "/training/moallem-bangla",
     regLink: "/register",
-    isActive: true
-  }
+    isActive: true,
+  },
 ];
 
 const fallbackArabicBatches: BatchData[] = [
@@ -63,7 +63,7 @@ const fallbackArabicBatches: BatchData[] = [
     subtitle: "৫০ দিন ব্যাপী উচ্চতর আরবী শিক্ষক প্রশিক্ষণ",
     badge: "আরবি",
     durationDays: "৫০",
-    durationText: "দিন মেয়াদী প্রশিক্ষণ",
+    durationText: "দিন",
     price: "৳ ৭,৫০০",
     location: "খুলনা কেন্দ্রীয় কেন্দ্র ও সারাদেশের শাখাসমূহ",
     date: "চলমান / কেন্দ্রীয় ব্যাচ",
@@ -71,16 +71,15 @@ const fallbackArabicBatches: BatchData[] = [
     phone: "01966-935832, 01939-895290",
     link: "/training/moallem-arabic",
     regLink: "/register",
-    isActive: true
-  }
+    isActive: true,
+  },
 ];
 
-// Reusable Single Sliding Medium Card Component
-function MediumTrainingCard({
+function CleanTrainingCard({
   batches,
   medium,
-  autoSlideInterval = 5500,
-  onApply
+  autoSlideInterval = 6000,
+  onApply,
 }: {
   batches: BatchData[];
   medium: "bangla" | "arabic";
@@ -92,241 +91,196 @@ function MediumTrainingCard({
   const [isPaused, setIsPaused] = useState(false);
 
   const isBangla = medium === "bangla";
-  const validBatches = batches.length > 0 ? batches : (isBangla ? fallbackBanglaBatches : fallbackArabicBatches);
+  const validBatches =
+    batches.length > 0
+      ? batches
+      : isBangla
+        ? fallbackBanglaBatches
+        : fallbackArabicBatches;
 
-  // Auto sliding interval
   useEffect(() => {
     if (validBatches.length <= 1 || isPaused) return;
-
     const timer = setInterval(() => {
       setDirection("next");
       setCurrentIndex((prev) => (prev + 1) % validBatches.length);
     }, autoSlideInterval);
-
     return () => clearInterval(timer);
   }, [validBatches.length, isPaused, autoSlideInterval]);
 
-  const handleNext = (e?: React.MouseEvent) => {
-    if (e) e.stopPropagation();
+  const handleNext = () => {
     setDirection("next");
     setCurrentIndex((prev) => (prev + 1) % validBatches.length);
   };
 
-  const handlePrev = (e?: React.MouseEvent) => {
-    if (e) e.stopPropagation();
+  const handlePrev = () => {
     setDirection("prev");
     setCurrentIndex((prev) => (prev - 1 + validBatches.length) % validBatches.length);
   };
 
   const activeBatch = validBatches[currentIndex] || validBatches[0];
 
-  // Theme variables
-  const theme = isBangla
+  const accent = isBangla
     ? {
-        cardBg: "bg-gradient-to-b from-emerald-50/70 via-white to-teal-50/40",
-        cardBorder: "border-emerald-200/90 hover:border-emerald-400",
-        cardShadow: "hover:shadow-[0_12px_30px_rgb(16,185,129,0.12)]",
-        glow: "from-emerald-500/10 to-teal-500/0",
-        badgeBg: "bg-emerald-100/80 text-emerald-900 border-emerald-300/60",
-        priceBg: "bg-emerald-900 text-amber-300 border border-emerald-800",
-        durationBadge: "bg-gradient-to-br from-[#052e23] via-emerald-800 to-emerald-700 text-white shadow-md shadow-emerald-950/20",
-        durationTextColor: "text-emerald-200",
-        titleColor: "text-emerald-950 group-hover:text-emerald-800",
-        iconBg: "bg-emerald-100/70 text-emerald-800",
-        iconColor: "text-emerald-700",
-        btnPrimary: "bg-gradient-to-r from-[#052e23] to-[#047857] hover:from-emerald-900 hover:to-emerald-700 text-white shadow-sm hover:shadow-emerald-900/20",
-        btnSecondary: "bg-white hover:bg-emerald-50 text-emerald-900 border border-emerald-300/80 shadow-2xs",
-        dotActive: "bg-emerald-700 w-5",
-        dotInactive: "bg-emerald-200 hover:bg-emerald-400 w-1.5"
+        badge: "bg-emerald-50 text-emerald-800 border-emerald-200",
+        duration: "bg-emerald-50 text-emerald-800 border-emerald-200/80",
+        price: "text-[#095738]",
+        btnPrimary: "bg-[#095738] hover:bg-[#07472e] text-white",
+        dotActive: "bg-[#095738] w-4",
       }
     : {
-        cardBg: "bg-gradient-to-b from-amber-50/60 via-white to-orange-50/30",
-        cardBorder: "border-amber-200/90 hover:border-amber-400",
-        cardShadow: "hover:shadow-[0_12px_30px_rgb(245,158,11,0.14)]",
-        glow: "from-amber-500/10 to-orange-500/0",
-        badgeBg: "bg-amber-100/80 text-amber-950 border-amber-300/60",
-        priceBg: "bg-slate-900 text-amber-300 border border-slate-800",
-        durationBadge: "bg-gradient-to-br from-[#1e1b4b] via-[#1e3a8a] to-[#052e23] text-white shadow-md shadow-slate-950/20",
-        durationTextColor: "text-amber-200",
-        titleColor: "text-slate-900 group-hover:text-amber-900",
-        iconBg: "bg-amber-100/70 text-amber-900",
-        iconColor: "text-amber-700",
-        btnPrimary: "bg-gradient-to-r from-[#1e1b4b] to-[#1e3a8a] hover:from-slate-950 hover:to-indigo-950 text-white shadow-sm hover:shadow-indigo-950/20",
-        btnSecondary: "bg-white hover:bg-amber-50 text-amber-950 border border-amber-300/80 shadow-2xs",
-        dotActive: "bg-amber-700 w-5",
-        dotInactive: "bg-amber-200 hover:bg-amber-400 w-1.5"
+        badge: "bg-amber-50 text-amber-800 border-amber-200",
+        duration: "bg-amber-50 text-amber-800 border-amber-200/80",
+        price: "text-slate-900",
+        btnPrimary: "bg-slate-900 hover:bg-slate-800 text-white",
+        dotActive: "bg-amber-600 w-4",
       };
+
+  const detailHref =
+    activeBatch.link || (isBangla ? "/training/moallem-bangla" : "/training/moallem-arabic");
 
   return (
     <div
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
-      className={`rounded-3xl border ${theme.cardBorder} ${theme.cardBg} p-4 sm:p-4.5 xl:p-5 flex flex-col justify-between ${theme.cardShadow} transition-all duration-300 min-w-0 relative group shadow-sm overflow-hidden min-h-[380px] sm:min-h-[400px]`}
+      className="bg-white rounded-2xl border border-slate-200/90 hover:border-slate-300 p-4 flex flex-col justify-between gap-3.5 transition-all duration-200 shadow-2xs hover:shadow-md min-w-0"
     >
-      {/* Faded Background Cover Image */}
-      {activeBatch.coverImage && (
-        <div
-          className="absolute inset-0 z-0 bg-cover bg-center pointer-events-none opacity-15 filter brightness-105"
-          style={{ backgroundImage: `url(${activeBatch.coverImage})` }}
-        />
-      )}
-
-      {/* Ambient Background Glow */}
-      <div className={`absolute top-0 right-0 w-44 h-44 bg-gradient-to-bl ${theme.glow} rounded-full blur-2xl pointer-events-none transform-gpu`}></div>
-
-      {/* Manual Sliding Left/Right Chevrons (Visible on Hover if multiple batches) */}
-      {validBatches.length > 1 && (
-        <div className="opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none z-30">
-          <button
-            type="button"
-            onClick={handlePrev}
-            className="pointer-events-auto absolute left-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-white/95 shadow-md border border-slate-200/80 flex items-center justify-center text-slate-700 hover:bg-slate-50 hover:scale-110 active:scale-95 transition-all"
-            title="পূর্ববর্তী ব্যাচ"
-          >
-            <ChevronLeft className="w-4 h-4" />
-          </button>
-          <button
-            type="button"
-            onClick={handleNext}
-            className="pointer-events-auto absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-white/95 shadow-md border border-slate-200/80 flex items-center justify-center text-slate-700 hover:bg-slate-50 hover:scale-110 active:scale-95 transition-all"
-            title="পরবর্তী ব্যাচ"
-          >
-            <ChevronRight className="w-4 h-4" />
-          </button>
-        </div>
-      )}
-
-      {/* Top Row: Category Badge, Batch Counter & Course Fee */}
-      <div className="relative z-10 flex items-center justify-between gap-2">
+      {/* Top Row: Medium Pill + Clean Inline Stepper + Fee */}
+      <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-1.5">
-          <span className={`text-xs font-bold px-3 py-1 rounded-full border ${theme.badgeBg}`}>
-            {activeBatch.badge && activeBatch.badge !== "বাংলা মাধ্যম" && activeBatch.badge !== "আরবি মাধ্যম"
+          <span className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full border ${accent.badge}`}>
+            {activeBatch.badge &&
+            activeBatch.badge !== "বাংলা মাধ্যম" &&
+            activeBatch.badge !== "আরবি মাধ্যম"
               ? activeBatch.badge
-              : (isBangla ? "বাংলা" : "আরবি")}
+              : isBangla
+                ? "বাংলা"
+                : "আরবি"}
+          </span>
+
+          <span className={`text-[11px] font-bold px-2 py-0.5 rounded-full border inline-flex items-center gap-1 ${accent.duration}`}>
+            <Clock className="w-3 h-3" />
+            {activeBatch.durationDays} দিন
           </span>
 
           {validBatches.length > 1 && (
-            <span className="text-[10.5px] font-bold text-slate-500 bg-white/80 px-2 py-0.5 rounded-full border border-slate-200/60 shadow-2xs">
-              {currentIndex + 1}/{validBatches.length}
-            </span>
+            <div className="inline-flex items-center gap-0.5 ml-0.5 bg-slate-100 rounded-full p-0.5 border border-slate-200/70">
+              <button
+                type="button"
+                onClick={handlePrev}
+                className="w-5 h-5 rounded-full hover:bg-white flex items-center justify-center text-slate-600 cursor-pointer"
+                title="পূর্ববর্তী ব্যাচ"
+              >
+                <ChevronLeft className="w-3.5 h-3.5" />
+              </button>
+              <span className="text-[10px] font-bold text-slate-600 px-1 font-mono">
+                {currentIndex + 1}/{validBatches.length}
+              </span>
+              <button
+                type="button"
+                onClick={handleNext}
+                className="w-5 h-5 rounded-full hover:bg-white flex items-center justify-center text-slate-600 cursor-pointer"
+                title="পরবর্তী ব্যাচ"
+              >
+                <ChevronRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
           )}
         </div>
 
-        <span className={`text-xs font-black px-2.5 py-1 rounded-xl shadow-2xs ${theme.priceBg}`}>
-          ফি: {activeBatch.price}
+        <span className={`text-sm font-black font-mono shrink-0 ${accent.price}`}>
+          {activeBatch.price}
         </span>
       </div>
 
-      {/* Animated Sliding Content Container */}
-      <div className="relative z-10 flex-1 my-3 overflow-hidden flex flex-col justify-center">
+      {/* Animated Course Content */}
+      <div className="flex-1 overflow-hidden">
         <AnimatePresence mode="wait">
           <motion.div
             key={activeBatch.id || activeBatch._id || currentIndex}
-            initial={{ opacity: 0, x: direction === "next" ? 25 : -25 }}
+            initial={{ opacity: 0, x: direction === "next" ? 16 : -16 }}
             animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: direction === "next" ? -25 : 25 }}
-            transition={{ duration: 0.35, ease: "easeOut" }}
-            className="space-y-3.5"
+            exit={{ opacity: 0, x: direction === "next" ? -16 : 16 }}
+            transition={{ duration: 0.25, ease: "easeOut" }}
+            className="space-y-3"
           >
-            {/* Course Title & Duration Showcase (Clickable to Details) */}
-            <Link 
-              href={activeBatch.link || (isBangla ? "/training/moallem-bangla" : "/training/moallem-arabic")}
-              className="flex items-center gap-3 pt-0.5 group/title block"
-            >
-              <div className={`w-12 h-12 sm:w-13 sm:h-13 rounded-2xl ${theme.durationBadge} flex flex-col items-center justify-center font-bold shrink-0 border border-white/20 p-1 group-hover/title:scale-105 transition-transform`}>
-                <span className="text-lg sm:text-xl font-black leading-none">{activeBatch.durationDays}</span>
-                <span className={`text-[9px] uppercase font-bold ${theme.durationTextColor} mt-0.5`}>দিন</span>
-              </div>
-              <div className="min-w-0 flex-1">
-                <h4 className={`font-black text-sm sm:text-base xl:text-lg leading-tight transition-colors ${theme.titleColor} group-hover/title:underline`}>
-                  {activeBatch.title}
-                </h4>
-                <p className="text-xs text-slate-500 font-medium mt-0.5 truncate">
-                  {activeBatch.subtitle}
-                </p>
-              </div>
+            {/* Title */}
+            <Link href={detailHref} className="block group">
+              <h4 className="font-bold text-base text-slate-900 group-hover:text-[#095738] transition-colors leading-snug line-clamp-1">
+                {activeBatch.title}
+              </h4>
+              <p className="text-xs text-slate-500 mt-0.5 line-clamp-1">
+                {activeBatch.subtitle}
+              </p>
             </Link>
 
-            {/* Information Rows in Glorious Glass Card */}
-            <div className="space-y-2.5 text-xs text-slate-700 bg-white/95 backdrop-blur-xs p-3 sm:p-3.5 rounded-2xl border border-slate-200/70 shadow-xs">
-              <div className="flex items-start gap-2">
-                <div className={`w-5.5 h-5.5 rounded-lg ${theme.iconBg} flex items-center justify-center shrink-0 mt-0.5`}>
-                  <MapPin className="w-3.5 h-3.5" />
-                </div>
-                <span className="font-semibold text-slate-800 leading-snug truncate">{activeBatch.location}</span>
+            {/* Clean Info Block */}
+            <div className="bg-slate-50/80 rounded-xl p-3 border border-slate-100 space-y-2 text-xs text-slate-600">
+              <div className="flex items-center gap-2 min-w-0">
+                <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                <span className="font-medium text-slate-700 truncate">{activeBatch.location}</span>
               </div>
 
-              <div className="flex items-center justify-between gap-1.5 text-xs text-slate-600 pt-2 border-t border-slate-100">
-                <div className="flex items-center gap-1.5 truncate">
-                  <Calendar className={`w-3.5 h-3.5 ${theme.iconColor} shrink-0`} />
+              <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-200/60">
+                <span className="flex items-center gap-1.5 truncate">
+                  <Calendar className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                   <span className="truncate">{activeBatch.date}</span>
-                </div>
-                <span className="font-bold text-slate-800 shrink-0 bg-slate-100 px-1.5 py-0.5 rounded-lg border border-slate-200/60 text-[11px]">
+                </span>
+                <span className="text-[11px] font-bold text-slate-700 bg-white px-2 py-0.5 rounded-md border border-slate-200/80 shrink-0">
                   {activeBatch.batch}
                 </span>
               </div>
 
-              {/* Phone Numbers with Separate Clickable Badges */}
-              <div className="flex items-start gap-1.5 pt-2 border-t border-slate-100 min-w-0">
-                <Phone className="w-3.5 h-3.5 shrink-0 text-red-500 mt-0.5" />
-                <div className="flex items-center gap-1.5 truncate flex-wrap">
-                  {activeBatch.phone.split(',').map((ph, idx) => {
-                    const cleanPhone = ph.trim().replace(/[^0-9+]/g, '');
-                    return (
-                      <a
-                        key={idx}
-                        href={`tel:${cleanPhone}`}
-                        className="inline-flex items-center gap-1 px-2 py-0.5 bg-red-50 hover:bg-red-100 text-red-700 hover:text-red-900 border border-red-200 rounded-lg text-xs font-bold transition-all hover:scale-105 active:scale-95 shadow-2xs"
-                        title={`কল করতে ক্লিক করুন: ${ph.trim()}`}
-                        onClick={(e) => e.stopPropagation()}
-                      >
-                        <span>{ph.trim()}</span>
-                      </a>
-                    );
-                  })}
-                </div>
+              <div className="flex items-center gap-1.5 pt-2 border-t border-slate-200/60 flex-wrap">
+                <Phone className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                {activeBatch.phone.split(",").map((ph, idx) => {
+                  const cleanPhone = ph.trim().replace(/[^0-9+]/g, "");
+                  return (
+                    <a
+                      key={idx}
+                      href={`tel:${cleanPhone}`}
+                      className="px-2 py-0.5 rounded-md bg-white hover:bg-emerald-50 text-slate-700 hover:text-[#095738] border border-slate-200/80 text-[11px] font-mono font-semibold transition-colors"
+                    >
+                      {ph.trim()}
+                    </a>
+                  );
+                })}
               </div>
             </div>
           </motion.div>
         </AnimatePresence>
       </div>
 
-      {/* Sliding Dots Indicators (if more than 1 batch) */}
+      {/* Dots (if multiple batches) */}
       {validBatches.length > 1 && (
-        <div className="relative z-10 flex items-center justify-center gap-1.5 py-1">
-          {validBatches.map((_, dotIdx) => (
+        <div className="flex items-center justify-center gap-1.5">
+          {validBatches.map((_, idx) => (
             <button
-              key={dotIdx}
+              key={idx}
               type="button"
               onClick={() => {
-                setDirection(dotIdx > currentIndex ? "next" : "prev");
-                setCurrentIndex(dotIdx);
+                setDirection(idx > currentIndex ? "next" : "prev");
+                setCurrentIndex(idx);
               }}
-              className={`h-1.5 rounded-full transition-all duration-300 ${
-                dotIdx === currentIndex ? theme.dotActive : theme.dotInactive
+              className={`h-1.5 rounded-full transition-all cursor-pointer ${
+                idx === currentIndex ? accent.dotActive : "bg-slate-200 hover:bg-slate-300 w-1.5"
               }`}
-              title={`ব্যাচ ${dotIdx + 1}`}
             />
           ))}
         </div>
       )}
 
-      {/* Bottom Action Buttons */}
-      <div className="pt-3 mt-1 flex items-center gap-2 relative z-10">
+      {/* Actions */}
+      <div className="flex items-center gap-2 pt-1">
         <button
           type="button"
-          onClick={() => {
-            if (onApply) {
-              onApply(activeBatch._id || activeBatch.id || '', activeBatch.medium || medium);
-            }
-          }}
-          className={`flex-1 py-2 px-3 sm:px-4 rounded-xl ${theme.btnPrimary} text-xs sm:text-sm font-bold text-center transition-all duration-200 active:scale-95 cursor-pointer`}
+          onClick={() => onApply?.(activeBatch._id || activeBatch.id || "", activeBatch.medium || medium)}
+          className={`flex-1 py-2 px-3 rounded-xl text-xs sm:text-sm font-bold transition active:scale-[0.98] cursor-pointer ${accent.btnPrimary}`}
         >
           আবেদন করুন
         </button>
         <Link
-          href={activeBatch.link || (isBangla ? "/training/moallem-bangla" : "/training/moallem-arabic")}
-          className={`py-2 px-3 sm:px-4 rounded-xl ${theme.btnSecondary} text-xs sm:text-sm font-bold transition-all duration-200 text-center active:scale-95`}
+          href={detailHref}
+          className="py-2 px-3.5 rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200 text-xs sm:text-sm font-bold transition active:scale-[0.98]"
         >
           বিস্তারিত
         </Link>
@@ -338,7 +292,11 @@ function MediumTrainingCard({
 export default function TrainingSchedule() {
   const [banglaBatches, setBanglaBatches] = useState<BatchData[]>(fallbackBanglaBatches);
   const [arabicBatches, setArabicBatches] = useState<BatchData[]>(fallbackArabicBatches);
-  const [admissionModal, setAdmissionModal] = useState<{ isOpen: boolean; batchId?: string; medium?: string }>({ isOpen: false });
+  const [admissionModal, setAdmissionModal] = useState<{
+    isOpen: boolean;
+    batchId?: string;
+    medium?: string;
+  }>({ isOpen: false });
 
   const handleOpenAdmission = (batchId: string, med: string) => {
     setAdmissionModal({ isOpen: true, batchId, medium: med });
@@ -353,7 +311,6 @@ export default function TrainingSchedule() {
           if (data.batches && Array.isArray(data.batches) && data.batches.length > 0) {
             const bangla = data.batches.filter((b: BatchData) => b.medium === "bangla");
             const arabic = data.batches.filter((b: BatchData) => b.medium === "arabic");
-
             if (bangla.length > 0) setBanglaBatches(bangla);
             if (arabic.length > 0) setArabicBatches(arabic);
           }
@@ -366,68 +323,59 @@ export default function TrainingSchedule() {
   }, []);
 
   return (
-    <div className="bg-white rounded-2xl shadow-[0_4px_20px_rgb(0,0,0,0.04)] border border-slate-100/90 overflow-hidden flex flex-col min-h-[520px] sm:min-h-[550px] w-full justify-between">
-      
-      {/* Top Banner */}
-      <div className="p-4 border-b border-slate-100 bg-gradient-to-r from-[#052e23] via-emerald-800 to-[#0a4233] text-white flex items-center justify-between shrink-0">
-        <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-9 h-9 rounded-xl bg-white/10 flex items-center justify-center text-amber-300 shrink-0">
-            <GraduationCap className="w-5 h-5" />
+    <div className="space-y-3 w-full">
+      {/* Clean Minimal Section Header */}
+      <div className="flex items-center justify-between gap-2 px-0.5">
+        <div className="flex items-center gap-2 min-w-0">
+          <div className="w-8 h-8 rounded-xl bg-emerald-50 text-[#095738] border border-emerald-200/70 flex items-center justify-center shrink-0">
+            <GraduationCap className="w-4 h-4" />
           </div>
-          <div className="min-w-0">
-            <h3 className="font-bold text-sm sm:text-base leading-tight truncate">মুয়াল্লিম প্রশিক্ষণ সময়সূচি</h3>
-            <p className="text-xs text-emerald-200 font-medium truncate">বাংলা ও আরবি শিক্ষক প্রশিক্ষণ কোর্সসমূহ</p>
-          </div>
+          <h3 className="font-bold text-sm sm:text-base text-slate-900 truncate">
+            মুয়াল্লিম প্রশিক্ষণ
+          </h3>
         </div>
 
-        <Link 
-          href="/training/rules" 
-          className="text-xs font-semibold text-amber-300 hover:text-amber-200 flex items-center gap-1.5 hover:underline shrink-0 bg-white/10 px-3 py-1.5 rounded-xl transition-colors"
-        >
-          <span>নিয়মাবলী</span>
-          <ArrowRight className="w-3.5 h-3.5" />
-        </Link>
+        <div className="flex items-center gap-2 shrink-0">
+          <Link
+            href="/training/permanent-center-list"
+            className="text-xs font-semibold text-slate-600 hover:text-[#095738] px-2.5 py-1 rounded-lg bg-white border border-slate-200 transition-colors"
+          >
+            কেন্দ্র তালিকা
+          </Link>
+          <Link
+            href="/training/rules"
+            className="text-xs font-bold text-[#095738] hover:underline inline-flex items-center gap-1"
+          >
+            <span>নিয়মাবলী</span>
+            <ArrowRight className="w-3.5 h-3.5" />
+          </Link>
+        </div>
       </div>
 
-      {/* 2-Grid Card Layout for All Devices (1-Grid for Mobile) with Auto-Sliding Batches */}
-      <div className="p-3.5 sm:p-4 xl:p-5 grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-4 xl:gap-5 flex-1 items-stretch">
-        {/* Left Grid: Bangla Batches Slider */}
-        <MediumTrainingCard
+      {/* Clean 2-Column Course Cards Grid */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+        <CleanTrainingCard
           batches={banglaBatches}
           medium="bangla"
-          autoSlideInterval={5500}
+          autoSlideInterval={6000}
           onApply={handleOpenAdmission}
         />
-
-        {/* Right Grid: Arabic Batches Slider */}
-        <MediumTrainingCard
+        <CleanTrainingCard
           batches={arabicBatches}
           medium="arabic"
-          autoSlideInterval={6500}
+          autoSlideInterval={7000}
           onApply={handleOpenAdmission}
         />
       </div>
 
-      {/* Admission Popup Modal */}
-      <AdmissionModal
-        isOpen={admissionModal.isOpen}
-        onClose={() => setAdmissionModal(prev => ({ ...prev, isOpen: false }))}
-        batchId={admissionModal.batchId}
-        medium={admissionModal.medium}
-      />
-
-      {/* Footer Callout */}
-      <div className="p-3 sm:p-3.5 bg-slate-50 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500 shrink-0">
-        <span className="text-xs">সারাদেশের স্থায়ী ও বাৎসরিক প্রশিক্ষণ কেন্দ্রসমূহ</span>
-        <Link 
-          href="/training/permanent-center-list" 
-          className="text-emerald-700 hover:text-emerald-800 font-bold inline-flex items-center gap-1 hover:underline text-xs"
-        >
-          <span>কেন্দ্র তালিকা দেখুন</span>
-          <ArrowRight className="w-3.5 h-3.5" />
-        </Link>
-      </div>
-
+      {admissionModal.isOpen && (
+        <AdmissionModal
+          isOpen={admissionModal.isOpen}
+          onClose={() => setAdmissionModal((prev) => ({ ...prev, isOpen: false }))}
+          batchId={admissionModal.batchId}
+          medium={admissionModal.medium}
+        />
+      )}
     </div>
   );
 }

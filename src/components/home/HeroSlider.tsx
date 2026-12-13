@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import RegisterMadrasaModal from "@/components/forms/RegisterMadrasaModal";
+import { fetchBoardSettings } from "@/lib/settingsClient";
 
 export interface HeroSlideItem {
   id: string | number;
@@ -76,14 +77,11 @@ export default function HeroSlider({ isMadrasa = false }: { isMadrasa?: boolean 
   useEffect(() => {
     async function loadSettings() {
       try {
-        const res = await fetch("/api/settings");
-        if (res.ok) {
-          const data = await res.json();
-          if (Array.isArray(data.heroSlides) && data.heroSlides.length > 0) {
-            setSlides(sanitizeSlides(data.heroSlides));
-          } else {
-            setSlides(sanitizeSlides(defaultSlides));
-          }
+        const data = await fetchBoardSettings();
+        if (data && Array.isArray(data.heroSlides) && data.heroSlides.length > 0) {
+          setSlides(sanitizeSlides(data.heroSlides));
+        } else {
+          setSlides(sanitizeSlides(defaultSlides));
         }
       } catch (err) {
         console.error("Failed to load hero slides:", err);
@@ -340,10 +338,12 @@ export default function HeroSlider({ isMadrasa = false }: { isMadrasa?: boolean 
         )}
       </div>
 
-      <RegisterMadrasaModal 
-        isOpen={isRegisterModalOpen} 
-        onClose={() => setIsRegisterModalOpen(false)} 
-      />
+      {isRegisterModalOpen && (
+        <RegisterMadrasaModal 
+          isOpen={isRegisterModalOpen} 
+          onClose={() => setIsRegisterModalOpen(false)} 
+        />
+      )}
     </>
   );
 }
