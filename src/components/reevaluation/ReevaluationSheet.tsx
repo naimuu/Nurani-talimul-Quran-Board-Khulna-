@@ -184,11 +184,12 @@ export default function ReevaluationSheet({
 
   const handlePrintSheet = () => {
     if (!isAdmin) return;
-    const minRows = Math.max(items.length, 25);
+    const sourceItems = visibleItems;
+    const minRows = Math.max(sourceItems.length, 25);
 
     const rowsHtml = Array.from({ length: minRows })
       .map((_, idx) => {
-        const item = items[idx];
+        const item = sourceItems[idx];
         const rowMarks = item ? draftMarks[item.id] || item.marks || {} : undefined;
         const summary = item ? calculateMarksSummary(rowMarks, REEVALUATION_SUBJECTS) : null;
 
@@ -230,14 +231,16 @@ export default function ReevaluationSheet({
     * { box-sizing: border-box; font-family: 'Hind Siliguri', 'SolaimanLipi', sans-serif; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
     body { margin: 0; padding: 0; color: #000; background: #fff; }
     .sheet-title { text-align: center; font-size: 16px; font-weight: 700; margin: 0 0 8px 0; }
-    table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 10px; }
+    table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 10px; page-break-inside: auto; break-inside: auto; }
+    thead { display: table-header-group; }
+    tr { page-break-inside: avoid; break-inside: avoid; }
     th, td { border: 1px solid #334155; text-align: center; padding: 3px 2px; height: 22px; word-wrap: break-word; }
-    thead tr:first-child th { background: #333333; color: #ffffff; font-weight: 700; font-size: 10.5px; }
-    thead tr:nth-child(2) th.sub-th { background: #e2e8f0; color: #0f172a; font-weight: 700; font-size: 8.5px; line-height: 1.15; }
-    .col-sl { width: 32px; font-weight: 700; }
-    .col-roll { width: 52px; font-weight: 700; }
-    .col-total { width: 46px; font-weight: 700; background: #f8fafc; }
-    .col-diff { width: 44px; font-weight: 700; background: #f8fafc; }
+    thead tr:first-child th { background: #333333; color: #ffffff; font-weight: 700; font-size: 10px; }
+    thead tr:nth-child(2) th.sub-th { background: #e2e8f0; color: #0f172a; font-weight: 700; font-size: 8px; line-height: 1.15; }
+    .col-sl { width: 30px; font-weight: 700; }
+    .col-roll { width: 50px; font-weight: 700; }
+    .col-total { width: 44px; font-weight: 700; background: #f8fafc; }
+    .col-diff { width: 42px; font-weight: 700; background: #f8fafc; }
   </style>
 </head>
 <body>
@@ -260,18 +263,55 @@ export default function ReevaluationSheet({
       ${rowsHtml}
     </tbody>
   </table>
-  <script>window.onload = () => { setTimeout(() => { window.print(); }, 250); };</script>
 </body>
 </html>`;
 
-    const win = window.open("", "_blank", "width=1200,height=800");
-    if (!win) {
-      toast.error("পপ-আপ ব্লক করা আছে, অনুগ্রহ করে অনুমোদন দিন");
+    // Use hidden iframe so popup blockers never interfere and Save-as-PDF works cleanly
+    const existing = document.getElementById("reeval-print-iframe");
+    if (existing) existing.remove();
+
+    const iframe = document.createElement("iframe");
+    iframe.id = "reeval-print-iframe";
+    iframe.style.position = "fixed";
+    iframe.style.right = "0";
+    iframe.style.bottom = "0";
+    iframe.style.width = "0";
+    iframe.style.height = "0";
+    iframe.style.border = "0";
+    document.body.appendChild(iframe);
+
+    const doc = iframe.contentWindow?.document;
+    if (!doc) {
+      iframe.remove();
+      toast.error("প্রিন্ট প্রস্তুত করা যায়নি");
       return;
     }
-    win.document.open();
-    win.document.write(html);
-    win.document.close();
+
+    doc.open();
+    doc.write(html);
+    doc.close();
+
+    const triggerPrint = () => {
+      const win = iframe.contentWindow;
+      if (!win) return;
+      win.focus();
+      win.print();
+      setTimeout(() => {
+        if (document.body.contains(iframe)) iframe.remove();
+      }, 2000);
+    };
+
+    iframe.onload = () => {
+      const fonts = (iframe.contentWindow?.document as any)?.fonts;
+      if (fonts?.ready) {
+        Promise.race([
+          fonts.ready,
+          new Promise((resolve) => setTimeout(resolve, 1200)),
+        ]).then(triggerPrint);
+      } else {
+        setTimeout(triggerPrint, 350);
+      }
+    };
   };
 
   if (loading) {
@@ -332,7 +372,7 @@ export default function ReevaluationSheet({
               className="px-3.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer shadow-xs"
             >
               <Printer className="w-3.5 h-3.5" />
-              <span>প্রিন্ট শীট</span>
+              <span>প্রিন্ট / PDF</span>
             </button>
           </div>
         )}
