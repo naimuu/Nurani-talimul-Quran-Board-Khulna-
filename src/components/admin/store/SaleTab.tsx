@@ -996,12 +996,19 @@ const generateInvoiceHTML = (sale: Sale, coverUrl: string, qrCodeUrl?: string, b
             <span>কুরিয়ার চার্জ (${courierName}):</span>
             <span>${deliveryCharge > 0 ? `${deliveryCharge.toFixed(2)} ৳` : '০.০০ ৳ (ফ্রি ডেলিভারি)'}</span>
           </div>
-          ${discount > 0 ? `
-          <div class="total-row">
-            <span>ছাড়:</span>
-            <span>-${discount.toFixed(2)} ৳</span>
+          ${discount > 0 ? (() => {
+            const pctMatch = String(sale.notes || '').match(/কমিশন:[^)]*\(([0-9.]+)%\)/i);
+            const rawPct = pctMatch && !isNaN(Number(pctMatch[1]))
+              ? Number(pctMatch[1])
+              : (subtotal > 0 ? Math.round((discount / subtotal) * 10000) / 100 : 0);
+            const pctLabel = rawPct > 0 ? (Number.isInteger(rawPct) ? `${rawPct}%` : `${rawPct.toFixed(2)}%`) : '';
+            return `
+          <div class="total-row" style="font-weight: 700; color: #047857;">
+            <span>কমিশন${pctLabel ? ` (${pctLabel})` : ''}:</span>
+            <span>(-) ${discount.toFixed(2)} ৳</span>
           </div>
-          ` : ''}
+          `;
+          })() : ''}
           <div class="total-row" style="font-weight: bold; border-top: 1px solid #cbd5e1; padding-top: 4px;">
             <span>বর্তমান বিল:</span>
             <span>${sale.totalAmount.toFixed(2)} ৳</span>

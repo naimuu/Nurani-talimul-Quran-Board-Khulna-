@@ -115,6 +115,26 @@ export async function generateInvoiceHTML(
     }
   }
 
+  let commissionPercent: number | null = null;
+  if (order.notes) {
+    const pctMatch = String(order.notes).match(/কমিশন:[^)]*\(([0-9.]+)%\)/i);
+    if (pctMatch && !isNaN(Number(pctMatch[1]))) {
+      commissionPercent = Number(pctMatch[1]);
+    }
+  }
+  if (commissionPercent === null && Number(order.referralCommissionPercent) > 0) {
+    commissionPercent = Number(order.referralCommissionPercent);
+  }
+  if (commissionPercent === null && effectiveDiscount > 0 && itemsSubtotal > 0) {
+    commissionPercent = Math.round((effectiveDiscount / itemsSubtotal) * 10000) / 100;
+  }
+  const commissionPercentLabel =
+    commissionPercent !== null && commissionPercent > 0
+      ? Number.isInteger(commissionPercent)
+        ? `${commissionPercent}%`
+        : `${commissionPercent.toFixed(2)}%`
+      : "";
+
   const itemsSubtotalPlusDelivery = itemsSubtotal + deliveryCharge;
   let orderTotalAmount = Number(order.totalAmount || 0);
   if (effectiveDiscount > 0 && (orderTotalAmount === 0 || Math.abs(orderTotalAmount - itemsSubtotalPlusDelivery) < 1)) {
@@ -368,11 +388,16 @@ export async function generateInvoiceHTML(
         border-collapse: collapse;
         margin-top: 3px;
         font-size: 10.5px;
-        page-break-inside: avoid;
-        break-inside: avoid;
+        page-break-inside: auto;
+        break-inside: auto;
         background: transparent !important;
       }
+      table.items-table thead {
+        display: table-header-group;
+      }
       table.items-table tr {
+        page-break-inside: avoid;
+        break-inside: avoid;
         background: transparent !important;
       }
       table.items-table th {
@@ -668,7 +693,7 @@ export async function generateInvoiceHTML(
             <span>ডেলিভারি চার্জ (${courierName}${order.courierOrTransportName ? ` - ${order.courierOrTransportName}` : ''}):</span>
             <span>${deliveryChargeLabel}</span>
           </div>
-          ${effectiveDiscount > 0 ? `<div class="totals-row" style="color: #047857; font-weight: 700;"><span>কমিশন / বিশেষ ছাড়:</span><span>-৳${effectiveDiscount.toFixed(2)}</span></div>` : ""}
+          ${effectiveDiscount > 0 ? `<div class="totals-row" style="color: #047857; font-weight: 700;"><span>কমিশন${commissionPercentLabel ? ` (${commissionPercentLabel})` : ""}:</span><span>(-) ৳${effectiveDiscount.toFixed(2)}</span></div>` : ""}
           
           ${
             isCustomer

@@ -8,6 +8,7 @@ import {
   getBdMobileValidationError,
   isValidBdMobile,
 } from "@/lib/phoneValidation";
+import { REEVALUATION_SUBJECTS } from "@/lib/reevaluationSubjects";
 
 interface ClassConfig {
   id: string;
@@ -26,14 +27,7 @@ const FALLBACK_CONFIG: ReevaluationConfig = {
     {
       id: "class-3",
       name: "তৃতীয় শ্রেণি",
-      subjects: [
-        "কুরআন ও তাজভীদ",
-        "আরবী ও দ্বীনিয়াত",
-        "বাংলা",
-        "ইংরেজি",
-        "গণিত",
-        "সাধারণ জ্ঞান",
-      ],
+      subjects: [...REEVALUATION_SUBJECTS],
     },
   ],
 };

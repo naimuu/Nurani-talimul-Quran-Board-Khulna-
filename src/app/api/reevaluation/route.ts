@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { cookies } from "next/headers";
 import * as jose from "jose";
 import { getBdMobileValidationError } from "@/lib/phoneValidation";
+import { REEVALUATION_SUBJECTS, ReevaluationMarksMap } from "@/lib/reevaluationSubjects";
 
 export const dynamic = "force-dynamic";
 
@@ -40,6 +41,7 @@ export interface ReevaluationRequestItem {
   paymentMethod: string;
   senderNumber?: string;
   trxId?: string;
+  marks?: ReevaluationMarksMap;
   status: ReevaluationStatus;
   createdAt: string;
   updatedAt: string;
@@ -51,28 +53,27 @@ const DEFAULT_REEVALUATION_CONFIG: ReevaluationConfig = {
     {
       id: "class-3",
       name: "তৃতীয় শ্রেণি",
-      subjects: [
-        "কুরআন ও তাজভীদ",
-        "আরবী ও দ্বীনিয়াত",
-        "বাংলা",
-        "ইংরেজি",
-        "গণিত",
-        "সাধারণ জ্ঞান",
-      ],
+      subjects: [...REEVALUATION_SUBJECTS],
     },
   ],
 };
 
-async function isAdminAuthenticated(): Promise<boolean> {
+async function getAuthPayload(): Promise<any | null> {
   try {
     const token = cookies().get("auth_token")?.value;
-    if (!token) return false;
+    if (!token) return null;
     const { payload } = await jose.jwtVerify(token, JWT_SECRET);
-    const role = String(payload.role || "").toUpperCase();
-    return role === "ADMIN" || role === "SUPER_ADMIN";
+    return payload;
   } catch {
-    return false;
+    return null;
   }
+}
+
+async function isAdminAuthenticated(): Promise<boolean> {
+  const payload = await getAuthPayload();
+  if (!payload) return false;
+  const role = String(payload.role || "").toUpperCase();
+  return role === "ADMIN" || role === "SUPER_ADMIN";
 }
 
 async function getConfig(): Promise<ReevaluationConfig> {
@@ -127,6 +128,17 @@ export async function GET(request: Request) {
 
     if (mode === "config") {
       return NextResponse.json({ config });
+    }
+
+    if (mode === "madrasa") {
+      const payload = await getAuthPayload();
+      if (!payload) {
+        return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      }
+      const requests = await getRequests();
+      // Madrasa authorities only see the sheet after Admin completes it
+      const completed = requests.filter((r) => r.status === "COMPLETED");
+      return NextResponse.json({ requests: completed, config });
     }
 
     const isAdmin = await isAdminAuthenticated();
@@ -269,6 +281,49 @@ export async function PATCH(request: Request) {
       };
       await saveConfig(nextConfig);
       return NextResponse.json({ success: true, config: nextConfig });
+    }
+
+    if (body.action === "bulk_update_marks") {
+      const updates: Array<{ id: string; marks: ReevaluationMarksMap; markCompleted?: boolean }> =
+        Array.isArray(body.updates) ? body.updates : [];
+      if (updates.length === 0) {
+        return NextResponse.json({ error: "কোনো তথ্য পাওয়া যায়নি" }, { status: 400 });
+      }
+      const items = await getRequests();
+      const now = new Date().toISOString();
+      const updateMap = new Map(updates.map((u) => [u.id, u]));
+      const nextItems = items.map((item) => {
+        const upd = updateMap.get(item.id);
+        if (!upd) return item;
+        return {
+          ...item,
+          marks: upd.marks || {},
+          status: upd.markCompleted ? ("COMPLETED" as ReevaluationStatus) : item.status,
+          updatedAt: now,
+        };
+      });
+      await saveRequests(nextItems);
+      return NextResponse.json({ success: true, requests: nextItems });
+    }
+
+    if (body.action === "update_marks") {
+      const { id, marks, markCompleted } = body;
+      if (!id) {
+        return NextResponse.json({ error: "ID প্রয়োজন" }, { status: 400 });
+      }
+      const items = await getRequests();
+      const idx = items.findIndex((i) => i.id === id);
+      if (idx === -1) {
+        return NextResponse.json({ error: "আবেদন পাওয়া যায়নি" }, { status: 404 });
+      }
+      items[idx] = {
+        ...items[idx],
+        marks: marks || {},
+        status: markCompleted ? "COMPLETED" : items[idx].status,
+        updatedAt: new Date().toISOString(),
+      };
+      await saveRequests(items);
+      return NextResponse.json({ success: true, item: items[idx] });
     }
 
     const { id, status } = body;

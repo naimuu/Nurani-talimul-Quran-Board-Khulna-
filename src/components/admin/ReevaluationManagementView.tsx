@@ -16,9 +16,12 @@ import {
   Phone,
   Building2,
   Loader2,
-  Plus,
+  LayoutGrid,
+  Table2,
 } from "lucide-react";
 import toast from "react-hot-toast";
+import ReevaluationSheet from "@/components/reevaluation/ReevaluationSheet";
+import { REEVALUATION_SUBJECTS, ReevaluationMarksMap } from "@/lib/reevaluationSubjects";
 
 type ReevaluationStatus = "PENDING" | "ACCEPTED" | "COMPLETED";
 
@@ -36,6 +39,7 @@ interface ReevaluationItem {
   paymentMethod: string;
   senderNumber?: string;
   trxId?: string;
+  marks?: ReevaluationMarksMap;
   status: ReevaluationStatus;
   createdAt: string;
 }
@@ -73,6 +77,7 @@ export default function ReevaluationManagementView() {
   const [items, setItems] = useState<ReevaluationItem[]>([]);
   const [config, setConfig] = useState<ReevaluationConfig | null>(null);
   const [loading, setLoading] = useState(true);
+  const [viewMode, setViewMode] = useState<"cards" | "sheet">("cards");
   const [filterTab, setFilterTab] = useState<"ALL" | ReevaluationStatus>("ALL");
   const [searchQuery, setSearchQuery] = useState("");
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
@@ -250,7 +255,33 @@ export default function ReevaluationManagementView() {
           </h1>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-wrap">
+          <div className="inline-flex p-0.5 bg-slate-100 rounded-xl border border-slate-200">
+            <button
+              type="button"
+              onClick={() => setViewMode("cards")}
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 cursor-pointer transition ${
+                viewMode === "cards"
+                  ? "bg-white text-slate-900 shadow-2xs"
+                  : "text-slate-600 hover:text-slate-900"
+              }`}
+            >
+              <LayoutGrid className="w-3.5 h-3.5" />
+              <span>কার্ড</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode("sheet")}
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 cursor-pointer transition ${
+                viewMode === "sheet"
+                  ? "bg-[#095738] text-white shadow-2xs"
+                  : "text-slate-600 hover:text-slate-900"
+              }`}
+            >
+              <Table2 className="w-3.5 h-3.5" />
+              <span>নম্বর শীট</span>
+            </button>
+          </div>
           <button
             type="button"
             onClick={() => setSettingsOpen(true)}
@@ -345,8 +376,14 @@ export default function ReevaluationManagementView() {
         </div>
       </div>
 
-      {/* Cards Grid */}
-      {loading ? (
+      {/* Sheet View or Cards Grid */}
+      {viewMode === "sheet" ? (
+        <ReevaluationSheet
+          mode="admin"
+          items={filteredItems}
+          onSaved={(updated) => setItems(updated as ReevaluationItem[])}
+        />
+      ) : loading ? (
         <div className="py-16 flex justify-center">
           <Loader2 className="w-7 h-7 animate-spin text-[#095738]" />
         </div>
@@ -637,7 +674,16 @@ export default function ReevaluationManagementView() {
                 />
               </div>
               <div>
-                <label className="block font-bold text-slate-700 mb-1">বিষয়সমূহ (কমা দিয়ে)</label>
+                <div className="flex items-center justify-between mb-1">
+                  <label className="font-bold text-slate-700">বিষয়সমূহ (কমা দিয়ে)</label>
+                  <button
+                    type="button"
+                    onClick={() => setSubjectsInput(REEVALUATION_SUBJECTS.join(", "))}
+                    className="text-[11px] font-bold text-[#095738] hover:underline cursor-pointer"
+                  >
+                    ডিফল্ট ৭টি বিষয়
+                  </button>
+                </div>
                 <textarea
                   rows={3}
                   value={subjectsInput}

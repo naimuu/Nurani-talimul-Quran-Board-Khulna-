@@ -24,12 +24,14 @@ import {
   Calendar,
   X,
   SlidersHorizontal,
+  FileSearch,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
+import ReevaluationSheet from "@/components/reevaluation/ReevaluationSheet";
 
 export default function MadrasaDashboard() {
   const router = useRouter();
-  const [activeTab, setActiveTab] = useState<"dashboard" | "students" | "teachers" | "forms">("dashboard");
+  const [activeTab, setActiveTab] = useState<"dashboard" | "students" | "teachers" | "forms" | "reevaluation">("dashboard");
   const [searchQuery, setSearchQuery] = useState("");
   const [openDropdown, setOpenDropdown] = useState<{ id: string; type: string } | null>(null);
 
@@ -49,6 +51,7 @@ export default function MadrasaDashboard() {
     { id: "dashboard", icon: LayoutDashboard, label: "ড্যাশবোর্ড" },
     { id: "students", icon: GraduationCap, label: "শিক্ষার্থী" },
     { id: "teachers", icon: Users, label: "মুয়াল্লিম ও শিক্ষক" },
+    { id: "reevaluation", icon: FileSearch, label: "পুনঃমূল্যায়ন শীট" },
     { id: "forms", icon: FileText, label: "নোটিশ ও আবেদন" },
   ] as const;
 
@@ -124,6 +127,7 @@ export default function MadrasaDashboard() {
               {activeTab === "students" && "শিক্ষার্থী তালিকা"}
               {activeTab === "teachers" && "মুয়াল্লিম ও শিক্ষক তালিকা"}
               {activeTab === "forms" && "নোটিশ ও আবেদন"}
+              {activeTab === "reevaluation" && "পুনঃমূল্যায়ন শীট"}
             </h1>
             <p className="text-[11px] text-slate-500 mt-0.5">
               মাদরাসা সার্বিক তথ্য ও ব্যবস্থাপনা
@@ -200,15 +204,19 @@ export default function MadrasaDashboard() {
             )}
           </div>
 
-          <div className="flex items-center gap-2">
-            <span className="text-[11px] text-slate-500 font-medium">
-              ফলাফল: <b className="text-slate-800">{activeTab === "teachers" ? filteredTeachers.length : filteredStudents.length}</b> টি
-            </span>
-          </div>
+          {activeTab !== "reevaluation" && (
+            <div className="flex items-center gap-2">
+              <span className="text-[11px] text-slate-500 font-medium">
+                ফলাফল: <b className="text-slate-800">{activeTab === "teachers" ? filteredTeachers.length : filteredStudents.length}</b> টি
+              </span>
+            </div>
+          )}
         </div>
 
         {/* Content Section: Dashboard or Tab Views */}
-        {activeTab === "teachers" ? (
+        {activeTab === "reevaluation" ? (
+          <ReevaluationSheet mode="madrasa" searchQuery={searchQuery} />
+        ) : activeTab === "teachers" ? (
           <div className="space-y-3">
             {filteredTeachers.map((tch) => (
               <div
